@@ -1,206 +1,366 @@
 # 🛒 Proyecto MegaShop — Laboratorios NoSQL Multimodelo
 
-Repositorio oficial para las sesiones prácticas del curso **Bases de Datos no Relacionales** (Escuela de Tecnología — Zegel, 5to Ciclo, Ciclo 2026-II).
+Repositorio oficial para el desarrollo práctico de la asignatura **Bases de Datos no Relacionales** (Escuela de Tecnología — Zegel, 5to Ciclo, Ciclo 2026-II).
 **Docente Titular:** Ing. Félix Rafael Contreras Martínez.
 
 ---
 
-## 🏗️ Arquitectura Multimodelo del Ecosistema MegaShop
+## 🏛️ Estructura Curricular Oficial del Curso
 
-MegaShop implementa una arquitectura políglota donde cada motor NoSQL resuelve una necesidad técnica específica del negocio:
+El curso se divide en **2 Bloques Académicos** estructurados a lo largo de 18 semanas de cátedra y laboratorio en vivo:
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        ECOSISTEMA MEGAPSHOP                            │
-├─────────────────┬──────────────────┬─────────────────┬─────────────────┤
-│    DOCUMENTAL   │   CLAVE-VALOR    │    COLUMNAS     │      GRAFOS     │
-│   (MongoDB 7)   │    (Redis 7)     │  (Cassandra 4)  │    (Neo4j 5)    │
-├─────────────────┼──────────────────┼─────────────────┼─────────────────┤
-│ Catálogo,       │ Sesiones TTL,    │ Telemetría GPS, │ Recomendaciones │
-│ Comercios,      │ Carritos,        │ Transacciones   │ sociales,       │
-│ Pedidos y CRUD  │ Ranking en vivo  │ masivas O(1)    │ Grafos clientes │
-│ (Sesiones 4-6)  │ (Sesiones 7-8)   │ (Sesiones 9-11) │ (Sesiones 12-14)│
-└─────────────────┴──────────────────┴─────────────────┴─────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│               CURSO: BASES DE DATOS NO RELACIONALES (18 SEMANAS)                       │
+├──────────────────────────────────────────┬─────────────────────────────────────────────┤
+│      BLOQUE 1 (Semanas 01 a 10)          │         BLOQUE 2 (Semanas 11 a 18)          │
+│     EVALUACIÓN PARCIAL DEF. (40%)        │         EVALUACIÓN FINAL DEF. (60%)         │
+├──────────────────────────────────────────┼─────────────────────────────────────────────┤
+│ S01: Introducción NoSQL & Evolución      │ S11: Comparación RDBMS, Teorema CAP & BASE  │
+│ S02: Clasificación & Taxonomía NoSQL     │ S12: Arquitectura Distribuida de Cassandra │
+│ S03: Infraestructura Docker Compose      │ S13: Modelado Columnar & Lenguaje CQL       │
+│ S04: Modelado BSON & CRUD MongoDB        │ S14: Fundamentos de Bases de Grafos (Neo4j) │
+│ S05: CRUD Avanzado & Benchmark 1M Docs   │ S15: Lenguaje Cypher & Algoritmos de Grafos │
+│ S06: Framework de Agregación MongoDB     │ S16: Consideraciones Avanzadas en NoSQL     │
+│ S07: Modelado Clave-Valor en Redis & TTL │ S17: Taller de Retroalimentación Final      │
+│ S08: Casos de Uso Redis & Consolidación  │ S18: Sustentación Evaluación Final (EFD)    │
+│ S09: Taller de Retroalimentación Parcial │                                             │
+│ S10: Sustentación Evaluación Parcial(EPD)│                                             │
+└──────────────────────────────────────────┴─────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🚀 Despliegue Rápido de la Infraestructura con Docker
+## 🚀 Despliegue de Infraestructura con Docker Compose
 
-Para levantar todos los contenedores o uno específico:
+Toda la plataforma corre sobre contenedores orquestados con `docker-compose.yml`:
 
 ```bash
-# Iniciar todos los motores (MongoDB, Redis, Cassandra, Neo4j)
+# Iniciar servicios de base de datos
 docker compose up -d
 
-# Verificar el estado de salud de los contenedores
+# Validar estado de los contenedores
 docker compose ps
 ```
 
-### Tabla de Conexiones y Credenciales
+### Tabla Maestra de Conectividad y Credenciales
 
-| Motor NoSQL | Contenedor | Puerto Host | Credenciales / Acceso | CLI / Herramienta |
+| Motor NoSQL | Contenedor | Puerto Host | Credenciales Oficiales | Herramienta GUI / CLI |
 | :--- | :--- | :--- | :--- | :--- |
-| **MongoDB 7.0** | `mongo-megashop` | `27017` | `admin` / `zegel2026` / DB: `megashop_db` | `mongosh`, Compass |
-| **Redis 7.2** | `redis-megashop` | `6379`, `8001` | Password: `redis2026` / GUI: `http://localhost:8001` | `redis-cli`, Redis Insight |
-| **Cassandra 4.1**| `cassandra-megashop` | `9042` | `cassandra` / `cassandra` | `cqlsh` |
-| **Neo4j 5.15** | `neo4j-megashop` | `7474`, `7687` | `neo4j` / `zegel2026` / GUI: `http://localhost:7474` | Cypher Browser |
+| **MongoDB 7.0** | `mongo-megashop` | `27017` | Usuario: `admin` / Clave: `zegel2026` / DB: `megashop_db` | `mongosh`, MongoDB Compass |
+| **Redis 7.2** | `redis-megashop` | `6379`, `8001` | Clave: `redis2026` / Interfaz Web: `http://localhost:8001` | `redis-cli`, Redis Insight |
+| **Cassandra 4.1**| `cassandra-megashop` | `9042` | Usuario: `cassandra` / Clave: `cassandra` | `cqlsh` |
+| **Neo4j 5.15** | `neo4j-megashop` | `7474`, `7687` | Usuario: `neo4j` / Clave: `zegel2026` / Web: `http://localhost:7474` | Cypher Browser Web |
 
 ---
 
-# 📚 Guía Paso a Paso de Laboratorios por Sesión
+# 📚 GUÍA SEMANA A SEMANA DE LABORATORIOS
 
 ---
 
-## 🟢 BLOQUE 1: BASES DE DATOS ORIENTADAS A DOCUMENTOS (MONGODB)
+## 🟢 BLOQUE 1 (Semanas 01 a 10)
 
-### 🔹 SESIÓN 01 al 03: Fundamentos, NoSQL vs SQL y Modelado
-* **Sesión 01:** Repaso NoSQL, Teorema CAP, PACELC y Modelos de Consistencia.
-* **Sesión 02:** NoSQL vs RDBMS. Decisión técnica: Cuándo normalizar vs desnormalizar.
-* **Sesión 03:** Big O Complexity en motores NoSQL ($O(1)$ Hash vs $O(\log N)$ B-Tree vs $O(N)$ Scan).
-
----
-
-### 🔹 SESIÓN 04: Esquemas y Validaciones en MongoDB
-* **Enfoque:** Inicialización de colecciones con esquema estricto `$jsonSchema`, reglas de validación en Comercios, Productos y Pedidos, e inserción de semillas base.
-* **Comandos en Terminal:**
+### 🔹 SEMANA 01: Introducción al Ecosistema NoSQL y Evolución de Bases de Datos
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 7 a 24).
+* **Teoría:** Evolución de las BD, limitaciones del modelo relacional ante Big Data, volumen, velocidad y variedad.
+* **Laboratorio en Vivo (Diapositivas 22 y 23):**
   ```bash
-  # 1. Ingresar al contenedor de MongoDB:
-  docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin
+  # 1. Validar versiones locales de Docker:
+  docker --version
+  docker compose version
 
-  # 2. Cargar esquemas de validación e índices:
-  load('/scripts/mongodb/01_init_schema_validation.js');
-
-  # 3. Cargar catálogo semilla inicial:
-  load('/scripts/mongodb/02_seed_catalogo_pedidos.js');
-  ```
-* **Verificación:**
-  ```javascript
-  use megashop_db;
-  show collections; // comercios, productos, pedidos
-  db.comercios.countDocuments(); // Debe retornar 4
-  db.productos.countDocuments(); // Debe retornar 9
-  db.pedidos.countDocuments();   // Debe retornar 6
+  # 2. Levantar contenedor temporal de prueba:
+  docker run -d --name test-mongo -p 27017:27017 mongo:7.0
+  docker exec -it test-mongo mongosh --eval "db.version()"
+  docker stop test-mongo && docker rm test-mongo
   ```
 
 ---
 
-### 🔹 SESIÓN 05: Consultas Avanzadas, CRUD, Benchmarking y Backups
-* **Enfoque:** Operadores de consulta (`$gt`, `$in`, `$elemMatch`), actualizaciones atómicas (`$set`, `$inc`, `$push`), benchmark de 1M de registros (COLLSCAN vs IXSCAN) y respaldos físicos automáticos con `mongodump`.
-* **Comandos en `mongosh`:**
-  ```javascript
-  // Operaciones CRUD avanzadas
-  load('/scripts/mongodb/03_consultas_crud_avanzadas.js');
-
-  // Generador masivo de 1,000,000 registros para benchmark
-  load('/scripts/mongodb/04_benchmark_1m_pedidos.js');
-
-  // Experimento empírico de latencia (COLLSCAN vs IXSCAN)
-  load('/scripts/mongodb/05_test_benchmark_collscan_vs_ixscan.js');
-  ```
-* **Laboratorio de Backups Automáticos:**
-  * En Linux / macOS:
+### 🔹 SEMANA 02: Clasificación y Taxonomía de los Modelos NoSQL
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 25 a 42).
+* **Teoría:** Las 4 familias NoSQL (Documental, Clave-Valor, Columnar, Grafos). Complejidad $O(1)$ Hash vs $O(\log N)$ B-Tree.
+* **Laboratorio en Vivo (Diapositivas 38 a 40):**
+  * Descargar imágenes oficiales:
     ```bash
-    bash 02-mongodb/06_backup_automatico_megashop.sh
-    bash 02-mongodb/07_restaurar_backup_megashop.sh
+    docker pull mongo:7.0
+    docker pull redis/redis-stack-server:7.2.0-v10
     ```
-  * En Windows PowerShell:
-    ```powershell
-    .\02-mongodb\06_backup_automatico_megashop.ps1
-    .\02-mongodb\07_restaurar_backup_megashop.ps1
-    ```
+  * Conexión a GUI:
+    * **MongoDB Compass:** `mongodb://localhost:27017`
+    * **Redis Insight:** [http://localhost:8001](http://localhost:8001)
 
 ---
 
-### 🔹 SESIÓN 06: Framework de Agregación en MongoDB
-* **Enfoque:** Tuberías de transformación (*Aggregation Pipelines*), filtrado temprano `$match`, proyección `$project`, agrupación `$group`, desenrollado de arrays `$unwind` y cruces `$lookup`.
-* **Comandos en `mongosh`:**
-  ```javascript
-  // Asegurar carga de esquemas y semillas base
-  load('/scripts/mongodb/01_init_schema_validation.js');
-  load('/scripts/mongodb/02_seed_catalogo_pedidos.js');
-
-  // Ejecutar los 4 pipelines de negocio analíticos
-  load('/scripts/mongodb/08_laboratorio_aggregation_pipelines.js');
-  ```
-* **Pipelines de Clase:**
-  * **Diapositiva 108:** Auditoría de pedidos en Miraflores y San Isidro (`$match` + `$project`).
-  * **Diapositiva 111:** Tablero de facturación y ticket promedio por distrito (`$group` + `$sum` + `$avg` + `$addToSet`).
-  * **Diapositiva 114:** Ranking Top 5 productos cruzado con comercios (`$unwind` + `$lookup` + `$group`).
-  * **Diapositiva 115:** Big Data Pipeline sobre 1M de registros con `{ allowDiskUse: true }`.
-
----
-
-## 🔴 BLOQUE 2: BASES DE DATOS CLAVE-VALOR (REDIS)
-
-### 🔹 SESIÓN 07: Estructuras en Memoria y Sesiones con TTL
-* **Enfoque:** Arquitectura In-Memory, persistencia RDB vs AOF, Strings, Tokens y Sesiones de usuario con tiempo de vida (*TTL*).
-* **Conexión al CLI de Redis:**
+### 🔹 SEMANA 03: Infraestructura y Contenedores: Docker Compose para NoSQL
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 43 a 60).
+* **Teoría:** Orquestación con `docker-compose.yml`, redes bridge, aislamiento de entornos y persistencia en volúmenes.
+* **Laboratorio en Vivo (Diapositivas 50 a 58):**
   ```bash
+  # 1. Levantar clúster base:
+  docker compose up -d mongo-megashop redis-megashop
+
+  # 2. Inicializar esquemas y datos iniciales en MongoDB:
+  docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/01_init_schema_validation.js
+  docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/02_seed_catalogo_pedidos.js
+
+  # 3. Comprobar clave-valor en Redis:
   docker exec -it redis-megashop redis-cli -a redis2026
-  ```
-* **Ejecutar Script de Sesiones:**
-  ```bash
-  # Desde PowerShell o terminal host:
-  docker exec -i redis-megashop redis-cli -a redis2026 < 03-redis/01_sesiones_y_tokens.redis
-  ```
-* **Prueba interactiva en `redis-cli`:**
-  ```text
-  AUTH redis2026
-  SET session:usr_9901 '{"user_id":"CLI-9901","email":"carlos@email.com"}' EX 3600
+  SET session:usr_9901 "carlos@email.com" EX 120
   GET session:usr_9901
   TTL session:usr_9901
   ```
 
 ---
 
-### 🔹 SESIÓN 08: Carrito de Compras (Hashes) y Ranking en Vivo (Sorted Sets)
-* **Enfoque:** Colecciones de hashes atómicos (`HSET`, `HINCRBY`, `HDEL`) para carritos de compra y tablas de clasificación en tiempo real (`ZADD`, `ZREVRANGE`) con Sorted Sets.
-* **Ejecutar Scripts de Clase:**
-  ```bash
-  # 1. Laboratorio de Carrito con Hashes:
-  docker exec -i redis-megashop redis-cli -a redis2026 < 03-redis/02_carritos_compra_hashes.redis
+### 🔹 SEMANA 04: Modelado de Documentos BSON y Consultas CRUD en MongoDB
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 61 a 77).
+* **Teoría:** Documentos BSON, tipos de datos, embebido vs referenciado, validación `$jsonSchema`.
+* **Laboratorio en Vivo en `mongosh` (Diapositivas 67 a 74):**
+  ```javascript
+  // Conectar: docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin
+  use megashop_db;
 
-  # 2. Laboratorio de Leaderboard / Ranking con Sorted Sets:
-  docker exec -i redis-megashop redis-cli -a redis2026 < 03-redis/03_ranking_repartidores_sorted_sets.redis
+  // 1. Inserción atómica (Slide 68):
+  db.comercios.insertOne({
+    nombre: 'Polleria Criolla Real',
+    categoria: 'Restaurante',
+    ruc: '20888999111',
+    direccion: { distrito: 'Miraflores', ciudad: 'Lima' },
+    activo: true
+  });
+
+  // 2. Filtros y rangos (Slide 69):
+  db.comercios.find({ categoria: 'Restaurante', activo: true });
+  db.productos.find({ precio: { $gt: 20 } }, { nombre: 1, precio: 1, _id: 0 });
+
+  // 3. Notación punto en subdocumentos (Slide 70):
+  db.comercios.find({ 'direccion.distrito': 'Miraflores' });
+
+  // 4. Actualizaciones con $set (Slide 71):
+  db.pedidos.updateOne(
+    { numero_orden: 'ORD-2026-0001' },
+    { $set: { estado: 'ENTREGADO', fecha_entrega: new Date() } }
+  );
+
+  // 5. Eliminación segura (Slide 72):
+  db.pedidos.deleteOne({ numero_orden: 'ORD-2026-9999' });
   ```
-* **GUI Web:** Acceder a **Redis Insight** en el navegador: [http://localhost:8001](http://localhost:8001)
 
 ---
 
-## 🟡 BLOQUE 3: BASES DE DATOS ORIENTADAS A COLUMNAS (APACHE CASSANDRA)
+### 🔹 SEMANA 05: Manipulación Avanzada y Operaciones CRUD en MongoDB
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 78 a 102).
+* **Teoría:** Filtros complejos `$elemMatch`, operadores atómicos (`$inc`, `$push`, `$addToSet`), árboles B-Tree, complejidad $O(\log N)$ vs $O(N)$, regla ESR (Equality, Sort, Range) y respaldos físicos.
+* **Laboratorio en Vivo (Diapositivas 80 a 100):**
+  * **Paso 0 (Slide 80): Carga obligatoria previa en `mongosh`:**
+    ```javascript
+    load('/scripts/mongodb/01_init_schema_validation.js');
+    load('/scripts/mongodb/02_seed_catalogo_pedidos.js');
+    ```
+  * **Subtema 05.1 (Slide 83):** Filtro compuesto en arrays:
+    ```javascript
+    db.pedidos.find({
+      items: { $elemMatch: { nombre: 'Hamburguesa Doble Angus', cantidad: { $gte: 1 } } }
+    });
+    ```
+  * **Subtema 05.2 (Slide 86):** Updates atómicos múltiples:
+    ```javascript
+    db.productos.updateOne({ sku: 'PO-001' }, { $inc: { stock: -1 } });
+    db.comercios.updateOne({ nombre: 'Burger Master Gourmet' }, { $addToSet: { tags: 'Gourmet' } });
+    ```
+  * **Subtema 05.3 (Slides 92 a 94): Benchmark 1 Millón de Registros:**
+    ```javascript
+    // Generar 1M de pedidos en ~8 segundos:
+    load('/scripts/mongodb/04_benchmark_1m_pedidos.js');
 
-### 🔹 SESIÓN 09 al 11: Particionamiento Masivo, CQL y Telemetría GPS
-* **Enfoque:** Arquitectura distribuida Peer-to-Peer (*Masterless*), Gossip Protocol, Particionamiento por Hashing de la Partition Key y Series Temporales.
-* **Conexión a Cassandra CLI (`cqlsh`):**
+    // Medición empírica COLLSCAN O(N) vs IXSCAN O(log N):
+    load('/scripts/mongodb/05_test_benchmark_collscan_vs_ixscan.js');
+    ```
+  * **Subtema 05.4 (Slide 97 y 98): Regla ESR (Equality, Sort, Range):**
+    ```javascript
+    db.pedidos_benchmark.createIndex({ estado: 1, fecha_creacion: 1, total: 1 });
+    db.pedidos_benchmark.find({ estado: 'ENTREGADO', total: { $gte: 50 } })
+      .sort({ fecha_creacion: -1 })
+      .explain('executionStats');
+    ```
+  * **Respaldos Automáticos (Slide 100):**
+    * Windows: `.\02-mongodb\06_backup_automatico_megashop.ps1` y `.\02-mongodb\07_restaurar_backup_megashop.ps1`
+    * Linux/macOS: `bash 02-mongodb/06_backup_automatico_megashop.sh` y `bash 02-mongodb/07_restaurar_backup_megashop.sh`
+
+---
+
+### 🔹 SEMANA 06: Framework de Agregación en MongoDB
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 103 a 119).
+* **Teoría:** Tuberías multietapa (*Aggregation Pipelines*), optimización con `$match` al inicio, `$project`, `$group`, `$unwind`, `$lookup` y uso del flag `{ allowDiskUse: true }`.
+* **Laboratorio en Vivo (Diapositivas 105 a 117):**
+  * **Paso 0 (Slide 105):**
+    ```javascript
+    load('/scripts/mongodb/01_init_schema_validation.js');
+    load('/scripts/mongodb/02_seed_catalogo_pedidos.js');
+    ```
+  * **Script Integral:**
+    ```javascript
+    load('/scripts/mongodb/08_laboratorio_aggregation_pipelines.js');
+    ```
+  * **Pipeline 1 - Filtrado & Proyección (Slide 110):**
+    ```javascript
+    db.pedidos.aggregate([
+      { $match: { estado: { $in: ['ENTREGADO', 'EN_CAMINO'] }, 'ubicacion.distrito': { $in: ['Miraflores', 'San Isidro'] } } },
+      { $project: { _id: 0, orden: '$numero_orden', distrito: '$ubicacion.distrito', total: 1, pago: '$metodo_pago' } }
+    ]);
+    ```
+  * **Pipeline 2 - Agrupación & Métricas (Slide 113):**
+    ```javascript
+    db.pedidos.aggregate([
+      { $group: { _id: '$ubicacion.distrito', totalVentas: { $sum: '$total' }, ticketPromedio: { $avg: '$total' }, cantidadPedidos: { $sum: 1 } } },
+      { $sort: { totalVentas: -1 } }
+    ]);
+    ```
+  * **Pipeline 3 - Desenrollado & Cruce Relacional (Slide 116):**
+    ```javascript
+    db.pedidos.aggregate([
+      { $unwind: '$items' },
+      { $lookup: { from: 'comercios', localField: 'comercio_id', foreignField: '_id', as: 'comercio_info' } },
+      { $unwind: '$comercio_info' },
+      { $group: { _id: '$items.nombre', comercio: { $first: '$comercio_info.nombre' }, totalUnidades: { $sum: '$items.cantidad' } } },
+      { $sort: { totalUnidades: -1 } },
+      { $limit: 5 }
+    ]);
+    ```
+  * **Pipeline 4 - Big Data sobre 1M Registros (Slide 117):**
+    ```javascript
+    db.pedidos_benchmark.aggregate([
+      { $match: { estado: 'ENTREGADO' } },
+      { $group: { _id: '$distrito', facturacionTotal: { $sum: '$total' }, promedioTicket: { $avg: '$total' } } },
+      { $sort: { facturacionTotal: -1 } }
+    ], { allowDiskUse: true });
+    ```
+
+---
+
+### 🔹 SEMANA 07: Modelado Clave-Valor en Redis & Rúbrica Parcial
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 120 a 130).
+* **Teoría:** Arquitectura In-Memory, Event Loop monotarea, latencia submilisegundo, Strings, Hashes, Sets y Sorted Sets. Presentación de la Rúbrica de Evaluación Parcial (Slide 128).
+* **Laboratorio en Vivo en `redis-cli` (Diapositiva 127):**
+  ```bash
+  docker exec -it redis-megashop redis-cli -a redis2026
+  ```
+  ```text
+  # 1. Carrito de compras con Hashes:
+  HSET cart:usr_9901 "prod_bm_001" 2
+  HSET cart:usr_9901 "prod_bm_002" 1
+  HINCRBY cart:usr_9901 "prod_bm_001" 1
+  HGETALL cart:usr_9901
+
+  # 2. Ranking de repartidores con Sorted Sets (ZSET):
+  ZADD ranking:repartidores 4.95 "rep_pedro"
+  ZADD ranking:repartidores 4.88 "rep_maria"
+  ZREVRANGE ranking:repartidores 0 -1 WITHSCORES
+  ```
+
+---
+
+### 🔹 SEMANA 08: Casos de Uso de Redis, Consolidación Bloque 1 & Preliminar
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 131 a 140).
+* **Teoría:** Patrón Cache-Aside, ciclo de vida TTL, mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF).
+* **Laboratorio en Vivo (Diapositiva 137):**
+  ```text
+  # 1. Caché volátil con expiración (TTL):
+  SET token:pwd_reset:usr_9901 "token_seguro_9918" EX 900
+  TTL token:pwd_reset:usr_9901
+
+  # 2. Forzar persistencia manual en disco:
+  BGSAVE
+  ```
+
+---
+
+### 🔹 SEMANA 09: Taller de Retroalimentación Formativa Parcial
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 141 a 145).
+* **Actividad:** Auditoría técnica de avances, revisión de esquemas MongoDB, scripts de benchmark y estructuras Redis. Subsanación de errores frecuentes.
+
+---
+
+### 🔹 SEMANA 10: Sustentación de la Evaluación Parcial Definitiva [EPD] (40%)
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 146 a 150).
+* **Evaluación:** Sustentación técnica individual y grupal según rúbrica vigesimal oficial (0 - 20 pts). Cierre de la primera mitad del curso.
+
+---
+
+## 🟡 BLOQUE 2 (Semanas 11 a 18)
+
+### 🔹 SEMANA 11: Comparación con RDBMS, Teorema CAP y Paradigma BASE
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 6 a 17).
+* **Teoría:** Teorema CAP de Eric Brewer, imposibilidad del cuadrante CA en redes distribuidas, contraste ACID (Atomicidad, Consistencia, Aislamiento, Durabilidad) vs BASE (Basically Available, Soft state, Eventual consistency).
+* **Laboratorio Arquitectónico (Slide 15):** Matriz de clasificación de componentes de MegaShop (Catálogo = AP / Pagos = CP).
+
+---
+
+### 🔹 SEMANA 12: Arquitectura Distribuida de Apache Cassandra
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 18 a 28).
+* **Teoría:** Topología descentralizada Peer-to-Peer (*Masterless*), Protocolo Gossip, Token Ring, componentes internos: CommitLog, Memtable y SSTables.
+* **Laboratorio con `nodetool` (Slide 26):**
+  ```bash
+  docker exec -it cassandra-megashop nodetool status
+  docker exec -it cassandra-megashop nodetool info
+  ```
+
+---
+
+### 🔹 SEMANA 13: Modelado Columnar en Cassandra y Lenguaje CQL
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 29 a 38).
+* **Teoría:** Metodología *Query-Driven Modeling*, definición estricta de `Partition Key` (distribución física) vs `Clustering Key` (ordenamiento en disco), prevención del antipatrón `ALLOW FILTERING`.
+* **Laboratorio en Vivo en `cqlsh` (Slide 36):**
   ```bash
   docker exec -it cassandra-megashop cqlsh -u cassandra -p cassandra
   ```
-* **Inicialización de Keyspace y Tablas:**
-  ```bash
-  # Ejecutar script CQL desde el host:
-  docker exec -i cassandra-megashop cqlsh -u cassandra -p cassandra < 04-cassandra/01_init_keyspace_tables.cql
-  ```
-* **Consultas de Clase:**
   ```sql
+  -- Script: 04-cassandra/01_init_keyspace_tables.cql
+  CREATE KEYSPACE IF NOT EXISTS megashop_analytics
+  WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1};
+
   USE megashop_analytics;
-  DESCRIBE TABLES;
-  -- Consultar telemetría de un repartidor ordenada cronológicamente (Clustering Key DESC):
+
+  CREATE TABLE IF NOT EXISTS telemetria_repartidor (
+      repartidor_id uuid,
+      fecha text,
+      hora_registro timestamp,
+      latitud double,
+      longitud double,
+      bateria_pct int,
+      velocidad_kmh double,
+      PRIMARY KEY ((repartidor_id, fecha), hora_registro)
+  ) WITH CLUSTERING ORDER BY (hora_registro DESC);
+
   SELECT * FROM telemetria_repartidor LIMIT 5;
   ```
 
 ---
 
-## 🟣 BLOQUE 4: BASES DE DATOS ORIENTADAS A GRAFOS (NEO4J)
+### 🔹 SEMANA 14: Fundamentos de Bases de Datos de Grafos y Neo4j
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 39 a 49).
+* **Teoría:** Modelo de Grafos de Propiedades (LGM), eliminación de la sobrecarga de JOINs relacionales (*Index-free Adjacency*).
+* **Laboratorio en Vivo (Slide 47):**
+  * Abrir interfaz gráfica **Neo4j Browser**: [http://localhost:7474](http://localhost:7474)
+  * Autenticación: `neo4j` / `zegel2026`.
 
-### 🔹 SESIÓN 12 al 14: Grafos de Propiedades, Lenguaje Cypher y Recomendaciones
-* **Enfoque:** Nodos, Propiedades, Relaciones direccionadas, Traversals sin JOINs y Algoritmos de recomendación en redes sociales de compra.
-* **Entorno Web Visual:**
-  Abrir en el navegador [http://localhost:7474](http://localhost:7474) con credenciales `neo4j` / `zegel2026`.
-* **Carga de Datos en Cypher:**
-  Copiar y pegar el contenido de `05-neo4j/01_init_nodos_relaciones.cypher` en la barra de ejecución web de Neo4j Browser.
-* **Consulta de Recomendación Social ("Quienes compraron esto también compraron..."):**
+---
+
+### 🔹 SEMANA 15: Lenguaje Declarativo Cypher y Algoritmos de Grafos
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 50 a 59).
+* **Teoría:** Patrones visuales ASCII-Art con `MATCH ()-[]->()`, creación idempotente con `MERGE`, algoritmos de recomendación social y detección de fraude.
+* **Laboratorio en Vivo en Cypher (Slide 56):**
   ```cypher
+  // Script: 05-neo4j/01_init_nodos_relaciones.cypher
+  MERGE (u1:Usuario {id: "USR-01", nombre: "Carlos Sanchez"})
+  MERGE (u2:Usuario {id: "USR-02", nombre: "Valeria Mendoza"})
+  MERGE (p1:Producto {id: "PROD-01", nombre: "Hamburguesa Doble Angus"})
+
+  MERGE (u1)-[:COMPRO]->(p1)
+  MERGE (u2)-[:COMPRO]->(p1)
+
+  // Recomendación: "¿Quiénes compraron esto también compraron...?"
   MATCH (u:Usuario {id: "USR-02"})-[:COMPRO]->(p:Producto)<-[:COMPRO]-(otro:Usuario)-[:COMPRO]->(rec:Producto)
   WHERE NOT (u)-[:COMPRO]->(rec)
   RETURN rec.nombre AS Recomendacion, count(*) AS Frecuencia
@@ -209,32 +369,51 @@ docker compose ps
 
 ---
 
-## 📂 Directorio Completo del Proyecto
+### 🔹 SEMANA 16: Consideraciones Avanzadas en Soluciones NoSQL
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 60 a 69).
+* **Teoría:** Replicación en clúster (Replica Sets), Sharding horizontal (Chunking, Router mongos), Consistencia Eventual afinada (Read/Write Concerns, Quorum), Seguridad RBAC y políticas de respaldo.
+* **Laboratorio en Vivo (Slide 66):** Auditoría de réplicas en MongoDB y diagnóstico de consistencia en Cassandra.
+
+---
+
+### 🔹 SEMANA 17: Taller de Retroalimentación Formativa Final
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 70 a 74).
+* **Actividad:** Auditoría integral del ecosistema multimodelo políglota (MongoDB + Redis + Cassandra + Neo4j) y checklist previo a la entrega final.
+
+---
+
+### 🔹 SEMANA 18: Sustentación de la Evaluación Final Definitiva [EFD] (60%)
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 75 a 79).
+* **Evaluación:** Sustentación final del proyecto integrador MegaShop según rúbrica vigesimal oficial. Cierre y balance académico del ciclo.
+
+---
+
+## 📁 Estructura del Repositorio de Código
 
 ```text
 proyecto-megashop/
-├── 02-mongodb/                              # [Bloque 1: Sesiones 04-06]
-│   ├── 01_init_schema_validation.js         # Esquemas $jsonSchema
-│   ├── 02_seed_catalogo_pedidos.js          # Semilla base coherente
-│   ├── 03_consultas_crud_avanzadas.js        # Operaciones CRUD y operadores avanzados
-│   ├── 04_benchmark_1m_pedidos.js            # Generador 1M docs
-│   ├── 05_test_benchmark_collscan_vs_ixscan.js # Benchmark de latencia
-│   ├── 06_backup_automatico_megashop.sh/.ps1 # Respaldos automáticos con gzip
-│   ├── 07_restaurar_backup_megashop.sh/.ps1  # Restauración con --drop
-│   ├── 08_laboratorio_aggregation_pipelines.js # Pipelines de agregación multietapa
-│   └── backups/                             # Almacén de dumps comprimidos
+├── 02-mongodb/                               # [Bloque 1: Semanas 04, 05, 06]
+│   ├── 01_init_schema_validation.js          # S04: Esquemas $jsonSchema
+│   ├── 02_seed_catalogo_pedidos.js           # S04: Semillas de datos
+│   ├── 03_consultas_crud_avanzadas.js        # S05: CRUD y operadores avanzados
+│   ├── 04_benchmark_1m_pedidos.js            # S05: Generador 1M docs
+│   ├── 05_test_benchmark_collscan_vs_ixscan.js# S05: Latencia COLLSCAN vs IXSCAN
+│   ├── 06_backup_automatico_megashop.sh/.ps1 # S05: Respaldo con mongodump
+│   ├── 07_restaurar_backup_megashop.sh/.ps1  # S05: Restauración con --drop
+│   ├── 08_laboratorio_aggregation_pipelines.js# S06: Pipelines analíticos multietapa
+│   └── backups/                              # S05: Directorio de archivos .gz
 │
-├── 03-redis/                                # [Bloque 2: Sesiones 07-08]
-│   ├── 01_sesiones_y_tokens.redis           # Sesiones en memoria con TTL
-│   ├── 02_carritos_compra_hashes.redis      # Carritos con Hashes (HSET, HINCRBY)
-│   └── 03_ranking_repartidores_sorted_sets.redis # Leaderboard con Sorted Sets
+├── 03-redis/                                 # [Bloque 1: Semanas 07, 08]
+│   ├── 01_sesiones_y_tokens.redis            # S07: Sesiones y TTL
+│   ├── 02_carritos_compra_hashes.redis       # S07-S08: Carritos con Hashes
+│   └── 03_ranking_repartidores_sorted_sets.redis # S07-S08: Leaderboards en vivo
 │
-├── 04-cassandra/                            # [Bloque 3: Sesiones 09-11]
-│   └── 01_init_keyspace_tables.cql          # Keyspace, Clustering Keys y telemetría GPS
+├── 04-cassandra/                             # [Bloque 2: Semanas 12, 13]
+│   └── 01_init_keyspace_tables.cql           # S13: Keyspace y Telemetría GPS
 │
-├── 05-neo4j/                                # [Bloque 4: Sesiones 12-14]
-│   └── 01_init_nodos_relaciones.cypher      # Nodos, Relaciones y Recomendación Social
+├── 05-neo4j/                                 # [Bloque 2: Semanas 14, 15]
+│   └── 01_init_nodos_relaciones.cypher       # S15: Nodos, relaciones y Cypher
 │
-├── docker-compose.yml                       # Orquestador del clúster NoSQL multimodelo
-└── README.md                                # Guía integral del curso
+├── docker-compose.yml                        # Orquestador del clúster multimodelo
+└── README.md                                 # Guía oficial semana a semana
 ```
