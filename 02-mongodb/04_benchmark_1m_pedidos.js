@@ -9,7 +9,7 @@
 
 db = db.getSiblingDB("megashop_db");
 
-function generarBenchmark(totalDocs = 100000) {
+function generarBenchmark(totalDocs = 1000000) {
   print(`\n======================================================`);
   print(`🚀 INICIANDO GENERACIÓN MASIVA DE ${totalDocs.toLocaleString()} REGISTROS`);
   print(`======================================================`);
@@ -93,7 +93,7 @@ function generarBenchmark(totalDocs = 100000) {
   print(`======================================================\n`);
 }
 
-// Por defecto ejecutamos con 100,000 registros para demo rápida.
+// Por defecto ejecutamos con 1,000,000 registros para demo rápida.
 // Si el docente desea 1,000,000, puede llamar: generarBenchmark(1000000)
-var totalArg = typeof TOTAL_DOCS !== 'undefined' ? TOTAL_DOCS : 100000;
+var totalArg = typeof TOTAL_DOCS !== 'undefined' ? TOTAL_DOCS : 1000000;
 generarBenchmark(totalArg);

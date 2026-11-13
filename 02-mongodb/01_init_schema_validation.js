@@ -68,6 +68,15 @@ db.createCollection("pedidos", {
         numero_orden: { bsonType: "string" },
         cliente_id: { bsonType: "string" },
         comercio_id: { bsonType: "objectId" },
+        ubicacion: {
+          bsonType: "object",
+          required: ["distrito", "ciudad"],
+          properties: {
+            distrito: { bsonType: "string" },
+            ciudad: { bsonType: "string" },
+            direccion: { bsonType: "string" }
+          }
+        },
         items: {
           bsonType: "array",
           minItems: 1,
@@ -98,5 +107,6 @@ db.productos.createIndex({ sku: 1 }, { unique: true });
 db.pedidos.createIndex({ numero_orden: 1 }, { unique: true });
 db.pedidos.createIndex({ cliente_id: 1, fecha_creacion: -1 });
 db.pedidos.createIndex({ estado: 1, fecha_creacion: -1 });
+db.pedidos.createIndex({ "ubicacion.distrito": 1 });
 
 print("✅ Colecciones e indices creados exitosamente en megashop_db.");
