@@ -240,50 +240,110 @@ docker compose ps
 ---
 
 ### 🔹 SEMANA 07: Modelado Clave-Valor en Redis & Rúbrica Parcial
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 120 a 130).
-* **Teoría:** Arquitectura In-Memory, Event Loop monotarea, latencia submilisegundo, Strings, Hashes, Sets y Sorted Sets. Presentación de la Rúbrica de Evaluación Parcial (Slide 128).
-* **Laboratorio en Vivo en `redis-cli` (Diapositiva 127):**
-  ```bash
-  docker exec -it redis-megashop redis-cli -a redis2026
-  ```
-  ```text
-  # 1. Carrito de compras con Hashes:
-  HSET cart:usr_9901 "prod_bm_001" 2
-  HSET cart:usr_9901 "prod_bm_002" 1
-  HINCRBY cart:usr_9901 "prod_bm_001" 1
-  HGETALL cart:usr_9901
-
-  # 2. Ranking de repartidores con Sorted Sets (ZSET):
-  ZADD ranking:repartidores 4.95 "rep_pedro"
-  ZADD ranking:repartidores 4.88 "rep_maria"
-  ZREVRANGE ranking:repartidores 0 -1 WITHSCORES
-  ```
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 126 a 146).
+* **Repaso & Puente (Slide 128):** *De MongoDB (Disco) a Redis (Memoria RAM)* — cómo conviven ambos en MegaShop.
+* **Caso Motivador (Slide 129):** *El Reto del Sub-Milisegundo en Hora Punta* (50,000 carritos en disco vs 0.2 ms en memoria RAM con Redis).
+* **Teoría:** Arquitectura In-Memory (`CLAVE ➔ VALOR`), Anatomía de comandos (`:` y espacios, Slide 132), Event Loop monotarea, latencia sub-milisegundo, Strings, Contadores atómicos, Hashes, Lists y Sorted Sets (ZSET, Slides 136 y 137). Glosario Técnico (Slide 144) y Presentación de la Rúbrica Oficial de Evaluación Parcial (Slide 145).
+* **Laboratorio en Vivo en `redis-cli` (Diapositivas 130 a 143):**
+  * **Paso 0 (Slide 130): Dos formas de ejecutar los comandos en vivo (y Carga Rápida opcional):**
+    * **Forma 1 — Terminal (`redis-cli`):** Ingresar y pegar bloque por bloque:
+      ```bash
+      docker exec -it redis-megashop redis-cli -a redis2026
+      PING
+      ```
+    * **Forma 2 — Interfaz Web (`Redis Insight` - más visual):**
+      1. Abrir [http://localhost:8001](http://localhost:8001) (dejar **Username VACÍO**, colocar Password: `redis2026` ➔ **Apply Changes**).
+      2. Ir al menú **`Workbench`**, pegar todo el bloque de la diapositiva y presionar **`Run`**.
+      3. Ir a **`Browser`** y presionar Refrescar para ver las claves, `Hashes` y el contador **TTL** en vivo.
+    * **Opcional — Scripts de carga rápida (solo si deseas acelerar la clase ejecutando todo en lote):**
+      ```bash
+      docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/01_sesiones_y_tokens.redis"
+      docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/02_carritos_compra_hashes.redis"
+      docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/03_ranking_repartidores_sorted_sets.redis"
+      ```
+  * **Subtema 07.1 (Slide 134): Diagnóstico del Event Loop y `SCAN` no bloqueante:**
+    ```text
+    PING
+    SET app:status "ONLINE"
+    SET app:version "MegaShop-2026.2"
+    GET app:status
+    DBSIZE
+    SCAN 0 MATCH app:* COUNT 10
+    ```
+  * **Subtema 07.2 (Slide 139): Strings, Sesiones JSON con TTL y Contadores Atómicos (`01_sesiones_y_tokens.redis`):**
+    ```text
+    SET session:usr_9901 '{"user_id":"CLI-9901","nombre":"Carlos Sanchez","rol":"CLIENTE"}' EX 3600
+    GET session:usr_9901
+    TTL session:usr_9901
+    SET token:pwd_reset:usr_9901 "xyz_secure_token_9918" EX 900
+    TTL token:pwd_reset:usr_9901
+    SET views:prod:BM-001 100
+    INCR views:prod:BM-001
+    INCRBY views:prod:BM-001 5
+    GET views:prod:BM-001
+    ```
+  * **Subtema 07.3 - Parte 1 (Slide 142): Carrito de Compras con Hashes (`02_carritos_compra_hashes.redis`):**
+    ```text
+    DEL cart:usr_9901
+    HSET cart:usr_9901 "prod_bm_001" 2 "prod_bm_002" 1
+    EXPIRE cart:usr_9901 1800
+    HINCRBY cart:usr_9901 "prod_bm_001" 1
+    HGETALL cart:usr_9901
+    HLEN cart:usr_9901
+    HDEL cart:usr_9901 "prod_bm_002"
+    HGETALL cart:usr_9901
+    ```
+  * **Subtema 07.3 - Parte 2 (Slide 143): Ranking con Sorted Sets y Colas FIFO con Lists (`03_ranking_repartidores_sorted_sets.redis`):**
+    ```text
+    DEL ranking:repartidores
+    ZADD ranking:repartidores 4.95 "rep_pedro_gomez" 4.88 "rep_maria_quispe" 4.92 "rep_luis_rodriguez" 4.75 "rep_ana_torres"
+    ZREVRANGE ranking:repartidores 0 2 WITHSCORES
+    ZREVRANK ranking:repartidores "rep_luis_rodriguez"
+    ZINCRBY ranking:repartidores 0.05 "rep_maria_quispe"
+    ZREVRANGE ranking:repartidores 0 2 WITHSCORES
+    LPUSH notificaciones:usr_9901 "Pedido ORD-2026-0001 recibido" "Repartidor Pedro en camino"
+    RPOP notificaciones:usr_9901
+    ```
 
 ---
 
 ### 🔹 SEMANA 08: Casos de Uso de Redis, Consolidación Bloque 1 & Preliminar
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 131 a 140).
-* **Teoría:** Patrón Cache-Aside, ciclo de vida TTL, mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF).
-* **Laboratorio en Vivo (Diapositiva 137):**
-  ```text
-  # 1. Caché volátil con expiración (TTL):
-  SET token:pwd_reset:usr_9901 "token_seguro_9918" EX 900
-  TTL token:pwd_reset:usr_9901
-
-  # 2. Forzar persistencia manual en disco:
-  BGSAVE
-  ```
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 147 a 162).
+* **Caso Motivador (Slide 149):** *¿Qué Pasa si se Apaga el Servidor RAM?* (Cache-Aside + Durabilidad híbrida RDB/AOF).
+* **Teoría:** Caché volátil vs almacén persistente, patrón Cache-Aside, ciclo de vida TTL (`EXPIRE`, `TTL`, `PERSIST`), políticas de desalojo LRU y mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF).
+* **Laboratorio en Vivo (Diapositivas 150 a 159):**
+  * **Paso 0 (Slide 150): Ejecutar script oficial de Cache-Aside y Persistencia:**
+    ```bash
+    docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/04_cache_aside_y_persistencia.redis"
+    ```
+  * **Subtema 08.2 (Slide 156): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
+    ```text
+    SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"},{"nombre":"Polleria Criolla Real"}]' EX 300
+    GET cache:comercios:miraflores
+    TTL cache:comercios:miraflores
+    EXPIRE cache:comercios:miraflores 600
+    PERSIST cache:comercios:miraflores
+    TTL cache:comercios:miraflores
+    EXPIRE cache:comercios:miraflores 300
+    ```
+  * **Subtema 08.3 (Slide 159): Snapshot RDB Asíncrono y Auditoría de Persistencia:**
+    ```text
+    BGSAVE
+    LASTSAVE
+    INFO persistence
+    INFO memory
+    ```
 
 ---
 
 ### 🔹 SEMANA 09: Taller de Retroalimentación Formativa Parcial
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 141 a 145).
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 163 a 167).
 * **Actividad:** Auditoría técnica de avances, revisión de esquemas MongoDB, scripts de benchmark y estructuras Redis. Subsanación de errores frecuentes.
 
 ---
 
 ### 🔹 SEMANA 10: Sustentación de la Evaluación Parcial Definitiva [EPD] (40%)
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 146 a 150).
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 168 a 172).
 * **Evaluación:** Sustentación técnica individual y grupal según rúbrica vigesimal oficial (0 - 20 pts). Cierre de la primera mitad del curso.
 
 ---
@@ -404,9 +464,10 @@ proyecto-megashop/
 │   └── backups/                              # S05: Directorio de archivos .gz
 │
 ├── 03-redis/                                 # [Bloque 1: Semanas 07, 08]
-│   ├── 01_sesiones_y_tokens.redis            # S07: Sesiones y TTL
-│   ├── 02_carritos_compra_hashes.redis       # S07-S08: Carritos con Hashes
-│   └── 03_ranking_repartidores_sorted_sets.redis # S07-S08: Leaderboards en vivo
+│   ├── 01_sesiones_y_tokens.redis            # S07: Sesiones JSON, TTL y Contadores INCR
+│   ├── 02_carritos_compra_hashes.redis       # S07: Carritos mutables con Hashes
+│   ├── 03_ranking_repartidores_sorted_sets.redis # S07: Leaderboards ZSET y Colas Lists
+│   └── 04_cache_aside_y_persistencia.redis   # S08: Patrón Cache-Aside, PERSIST y BGSAVE
 │
 ├── 04-cassandra/                             # [Bloque 2: Semanas 12, 13]
 │   └── 01_init_keyspace_tables.cql           # S13: Keyspace y Telemetría GPS

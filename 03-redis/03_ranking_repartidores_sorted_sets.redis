@@ -1,18 +1,27 @@
-# ============================================================================
-# MEGAPSHOP - REDIS 7.2 SCRIPT 03: RANKING EN VIVO CON SORTED SETS (ZSET)
-# ============================================================================
+ECHO "============================================================================"
+ECHO "MEGAPSHOP - REDIS 7.2 SCRIPT 03: RANKING EN VIVO (ZSET) Y COLAS FIFO (LISTS)"
+ECHO "============================================================================"
 
-# 1. Registrar o actualizar puntajes de repartidores en tiempo real
+ECHO "--- 1. Registrar puntajes de repartidores en Sorted Set (ZSET) ---"
+DEL ranking:repartidores
 ZADD ranking:repartidores 4.95 "rep_pedro_gomez"
 ZADD ranking:repartidores 4.88 "rep_maria_quispe"
 ZADD ranking:repartidores 4.92 "rep_luis_rodriguez"
 ZADD ranking:repartidores 4.75 "rep_ana_torres"
 
-# 2. Obtener los 3 mejores repartidores (orden descendente de score)
+ECHO "--- 2. Obtener Top 3 mejores repartidores (orden descendente de score) ---"
 ZREVRANGE ranking:repartidores 0 2 WITHSCORES
 
-# 3. Consultar la posición en el ranking de un repartidor (0-indexed)
+ECHO "--- 3. Consultar posicion en el ranking de Luis Rodriguez (0-indexed) ---"
 ZREVRANK ranking:repartidores "rep_luis_rodriguez"
 
-# 4. Incrementar calificación ante nueva reseña positiva (+0.05)
+ECHO "--- 4. Incrementar calificacion de Maria Quispe (+0.05) y ver nuevo Top 3 ---"
 ZINCRBY ranking:repartidores 0.05 "rep_maria_quispe"
+ZREVRANGE ranking:repartidores 0 2 WITHSCORES
+
+ECHO "--- 5. Cola FIFO de notificaciones de despacho con Lists (LPUSH / RPOP) ---"
+DEL notificaciones:usr_9901
+LPUSH notificaciones:usr_9901 "Tu pedido ORD-2026-0001 fue recibido por Burger Master"
+LPUSH notificaciones:usr_9901 "Tu repartidor Pedro Gomez esta en camino a Miraflores"
+LRANGE notificaciones:usr_9901 0 -1
+RPOP notificaciones:usr_9901
