@@ -332,8 +332,8 @@ docker compose ps
     HSET cart:usr_9901 item1 "Hamburguesa Doble" qty 2
     HGETALL cart:usr_9901
 
-    // 3. Comprobar latencia sub-milisegundo desde el host:
-    docker exec -it redis-megashop redis-cli -a redis2026 --intrinsic-latency 2
+    // 3. Probar 100,000 escrituras y lecturas reales en RAM:
+    docker exec -it redis-megashop redis-benchmark -a redis2026 -t set,get -n 100000 -r 100000 -q
     ```
   * **Subtema 08.2 (Slide 157): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
     * **¿Qué vamos a hacer?** Simular una consulta guardada en caché con expiración automática (`EX 300`), extender su tiempo de vida (`EXPIRE`), quitarle la expiración (`PERSIST`) y volver a asignarle TTL para evitar datos obsoletos.
