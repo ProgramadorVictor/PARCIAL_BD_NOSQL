@@ -317,6 +317,7 @@ docker compose ps
     docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/04_cache_aside_y_persistencia.redis"
     ```
   * **Subtema 08.1 (Slide 153): Comprobación en Vivo: MongoDB vs Redis:**
+    * **¿Qué vamos a comprobar?** Que consultar datos en disco (MongoDB) toma varios milisegundos (y cientos de ms con 1M de registros), mientras que leer ese mismo resultado desde la memoria RAM (Redis) responde en **< 1 ms**, además de verificar que el carrito activo vive en RAM (`HSET`/`HGETALL`).
     ```bash
     // 1. Medir lectura en disco en MongoDB (mongosh):
     docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db
@@ -336,6 +337,7 @@ docker compose ps
     ```
     > **Tip docente:** Para mostrar un escaneo pesado de 1,000,000 de documentos en disco (~500 ms vs < 1 ms en Redis), ejecute en `mongosh`: `db.pedidos_benchmark.find({ distrito: "Miraflores" }).explain("executionStats").executionStats`
   * **Subtema 08.2 (Slide 157): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
+    * **¿Qué vamos a hacer?** Simular una consulta guardada en caché con expiración automática (`EX 300`), extender su tiempo de vida (`EXPIRE`), quitarle la expiración (`PERSIST`) y volver a asignarle TTL para evitar datos obsoletos.
     ```text
     SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"},{"nombre":"Polleria Criolla Real"}]' EX 300
     GET cache:comercios:miraflores
@@ -346,6 +348,7 @@ docker compose ps
     EXPIRE cache:comercios:miraflores 300
     ```
   * **Subtema 08.3 (Slide 160): Snapshot RDB Asíncrono y Auditoría de Persistencia:**
+    * **¿Qué vamos a hacer?** Forzar un respaldo en disco sin detener Redis (`BGSAVE`) y revisar los contadores de persistencia y consumo de RAM (`INFO`).
     ```text
     BGSAVE
     LASTSAVE
@@ -353,6 +356,7 @@ docker compose ps
     INFO memory
     ```
   * **Subtema 08.3 (Slide 161): Comprobación Real: Reinicio y Persistencia:**
+    * **¿Qué vamos a comprobar?** Que aunque el servidor Redis se reinicie o se corte la energía (`docker restart`), los datos guardados en RAM **no se pierden** porque Redis los recupera desde `dump.rdb` y `appendonlydir/` en `/data`.
     ```bash
     // 1. Guardar clave de prueba y forzar snapshot en disco:
     docker exec -it redis-megashop redis-cli -a redis2026 SET prueba:reinicio "Dato_Persistente_2026"
@@ -430,6 +434,7 @@ docker compose ps
   SELECT * FROM telemetria_repartidor LIMIT 5;
   ```
 * **Comprobación en `cqlsh`: Partition Key vs Error (Slide 40):**
+  * **¿Qué vamos a comprobar?** Que Cassandra responde al instante cuando filtramos por la `Partition Key` (`pedido_id`), pero **rechaza con error `InvalidRequest`** cualquier consulta sin ella para proteger al clúster de escaneos lentos.
   ```sql
   -- 1. Conectarse a cqlsh e insertar evento de telemetria:
   docker exec -it cassandra-megashop cqlsh
@@ -452,6 +457,7 @@ docker compose ps
 * **Laboratorio en Vivo (Slides 52 y 53):**
   * Abrir interfaz gráfica **Neo4j Browser**: [http://localhost:7474](http://localhost:7474) (`neo4j` / `zegel2026`).
   * **Comprobación en Vivo: Primer Grafo en Neo4j (Slide 53):**
+    * **¿Qué vamos a hacer?** Entrar a `cypher-shell`, crear dos nodos (`Cliente` y `Producto`), unirlos con una relación dirigida `[:COMPRO]` y consultar ese patrón en vivo (también visible gráficamente en `http://localhost:7474`).
     ```cypher
     // 1. Conectarse a la consola Cypher dentro del contenedor:
     docker exec -it neo4j-megashop cypher-shell -u neo4j -p zegel2026
@@ -494,6 +500,7 @@ docker compose ps
 * **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 67 a 78).
 * **Teoría:** Replicación en clúster (Replica Sets), Sharding horizontal (Chunking, Router mongos), Consistencia Eventual afinada (Read/Write Concerns, Quorum), Seguridad RBAC y políticas de respaldo.
 * **Comprobación en Vivo: RBAC y Backup Real (Slide 75):**
+  * **¿Qué vamos a comprobar?** Que un usuario creado con rol `read` (`analista_bi`) puede consultar pero recibe **`not authorized`** si intenta borrar datos, y cómo generar un respaldo comprimido en caliente con `mongodump`.
   ```bash
   // 1. Conectarse a mongosh y crear usuario de solo lectura (RBAC):
   docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db
