@@ -316,15 +316,25 @@ docker compose ps
     ```bash
     docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/04_cache_aside_y_persistencia.redis"
     ```
-  * **Subtema 08.1 (Slide 153): Comprobación en Vivo — MongoDB (disco) vs Redis (RAM):**
+  * **Subtema 08.1 (Slide 153): Comprobación en Vivo: MongoDB vs Redis:**
     ```bash
-    # 1. Medir lectura en disco en MongoDB (mongosh)
-    docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db --eval 'db.comercios.find({ "direccion.distrito": "Miraflores" }).explain("executionStats").executionStats.executionTimeMillis'
-    # 2. Guardar en caché Redis, leer carrito y medir latencia real en RAM
-    docker exec -it redis-megashop redis-cli -a redis2026 SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"}]' EX 300
-    docker exec -it redis-megashop redis-cli -a redis2026 GET cache:comercios:miraflores
-    docker exec -it redis-megashop redis-cli -a redis2026 --latency -c 5
+    // 1. Medir lectura en disco en MongoDB (mongosh):
+    docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db
+    db.comercios.find({ "direccion.distrito": "Miraflores" }).explain("executionStats").executionStats.executionTimeMillis
+    db.pedidos.find().limit(1)
+
+    // 2. Guardar en cache Redis y probar carrito en RAM (redis-cli):
+    docker exec -it redis-megashop redis-cli -a redis2026
+    SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"}]' EX 300
+    GET cache:comercios:miraflores
+    TTL cache:comercios:miraflores
+    HSET cart:usr_9901 item1 "Hamburguesa Doble" qty 2
+    HGETALL cart:usr_9901
+
+    // 3. Comprobar latencia sub-milisegundo desde el host:
+    docker exec -it redis-megashop redis-cli -a redis2026 --intrinsic-latency 2
     ```
+    > **Tip docente:** Para mostrar un escaneo pesado de 1,000,000 de documentos en disco (~500 ms vs < 1 ms en Redis), ejecute en `mongosh`: `db.pedidos_benchmark.find({ distrito: "Miraflores" }).explain("executionStats").executionStats`
   * **Subtema 08.2 (Slide 157): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
     ```text
     SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"},{"nombre":"Polleria Criolla Real"}]' EX 300
@@ -342,13 +352,20 @@ docker compose ps
     INFO persistence
     INFO memory
     ```
-  * **Subtema 08.3 (Slide 161): Comprobación Real — Reinicio del Contenedor y Persistencia:**
+  * **Subtema 08.3 (Slide 161): Comprobación Real: Reinicio y Persistencia:**
     ```bash
+    // 1. Guardar clave de prueba y forzar snapshot en disco:
     docker exec -it redis-megashop redis-cli -a redis2026 SET prueba:reinicio "Dato_Persistente_2026"
     docker exec -it redis-megashop redis-cli -a redis2026 BGSAVE
+
+    // 2. Reiniciar el contenedor Redis (simula corte de energia):
     docker restart redis-megashop
+
+    // 3. Comprobar que el dato sigue intacto tras el reinicio:
     docker exec -it redis-megashop redis-cli -a redis2026 GET prueba:reinicio
+    docker exec -it redis-megashop redis-cli -a redis2026 HGETALL cart:usr_9901
     docker exec -it redis-megashop ls -lh /data
+    // Resultado: veras appendonlydir/ y dump.rdb persistidos en /data
     ```
 
 ---
@@ -412,14 +429,19 @@ docker compose ps
 
   SELECT * FROM telemetria_repartidor LIMIT 5;
   ```
-* **Comprobación en `cqlsh` — Partition Key vs Error (Slide 40):**
+* **Comprobación en `cqlsh`: Partition Key vs Error (Slide 40):**
   ```sql
+  -- 1. Conectarse a cqlsh e insertar evento de telemetria:
+  docker exec -it cassandra-megashop cqlsh
   USE megashop_telemetry;
   INSERT INTO tracking_pedidos (pedido_id, evento_ts, latitud, longitud) VALUES ('ORD-2026-0001', toTimestamp(now()), -12.1211, -77.0297);
-  -- Consulta OPTIMA (directa por Partition Key):
+
+  -- 2. Consulta OPTIMA usando la Partition Key (directo al nodo):
   SELECT * FROM tracking_pedidos WHERE pedido_id = 'ORD-2026-0001';
-  -- Consulta PROHIBIDA sin Partition Key (comprueba InvalidRequest):
+
+  -- 3. Consulta PROHIBIDA sin Partition Key (comprueba el rechazo):
   SELECT * FROM tracking_pedidos WHERE latitud = -12.1211;
+  -- Resultado esperado: InvalidRequest (Cassandra bloquea escaneo global)
   ```
 
 ---
@@ -429,15 +451,19 @@ docker compose ps
 * **Teoría:** Modelo de Grafos de Propiedades (LGM), eliminación de la sobrecarga de JOINs relacionales (*Index-free Adjacency*).
 * **Laboratorio en Vivo (Slides 52 y 53):**
   * Abrir interfaz gráfica **Neo4j Browser**: [http://localhost:7474](http://localhost:7474) (`neo4j` / `zegel2026`).
-  * **Comprobación en `cypher-shell` (Slide 53):**
-    ```bash
-    docker exec -it neo4j-megashop cypher-shell -u neo4j -p zegel2026
-    ```
+  * **Comprobación en Vivo: Primer Grafo en Neo4j (Slide 53):**
     ```cypher
+    // 1. Conectarse a la consola Cypher dentro del contenedor:
+    docker exec -it neo4j-megashop cypher-shell -u neo4j -p zegel2026
+
+    // 2. Crear 2 nodos y una relacion [:COMPRO] en tiempo real:
     CREATE (c:Cliente {id: 'C101', nombre: 'Ana Torres'})
     CREATE (p:Producto {sku: 'P001', nombre: 'Burger Master'})
     CREATE (c)-[:COMPRO {fecha: '2026-08-22', calificacion: 5}]->(p);
+
+    // 3. Comprobar el grafo creado consultando el patron:
     MATCH (c:Cliente)-[r:COMPRO]->(p:Producto) RETURN c.nombre, type(r), p.nombre;
+    // Tambien visible graficamente en http://localhost:7474
     ```
 
 ---
@@ -467,13 +493,18 @@ docker compose ps
 ### 🔹 SEMANA 16: Consideraciones Avanzadas en Soluciones NoSQL
 * **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 67 a 78).
 * **Teoría:** Replicación en clúster (Replica Sets), Sharding horizontal (Chunking, Router mongos), Consistencia Eventual afinada (Read/Write Concerns, Quorum), Seguridad RBAC y políticas de respaldo.
-* **Comprobación en Vivo — RBAC y Backup Real (Slide 75):**
+* **Comprobación en Vivo: RBAC y Backup Real (Slide 75):**
   ```bash
-  # 1. Crear usuario de solo lectura (RBAC) en mongosh
-  docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db --eval 'db.createUser({ user: "analista_bi", pwd: "zegel_ro", roles: [{ role: "read", db: "megashop_db" }] })'
-  # 2. Comprobar que el usuario NO puede borrar documentos (not authorized)
+  // 1. Conectarse a mongosh y crear usuario de solo lectura (RBAC):
+  docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db
+  db.createUser({ user: "analista_bi", pwd: "zegel_ro", roles: [{ role: "read", db: "megashop_db" }] })
+  db.getUsers()
+
+  // 2. Comprobar que analista_bi NO puede borrar documentos:
   docker exec -it mongo-megashop mongosh -u analista_bi -p zegel_ro --authenticationDatabase megashop_db megashop_db --eval "db.comercios.deleteMany({})"
-  # 3. Backup comprimido en caliente
+  // Resultado esperado: MongoServerError: not authorized on megashop_db
+
+  // 3. Ejecutar backup comprimido en caliente:
   docker exec -it mongo-megashop mongodump -u admin -p zegel2026 --authenticationDatabase admin --db megashop_db --archive=/tmp/backup_clase.gz --gzip
   ```
 
