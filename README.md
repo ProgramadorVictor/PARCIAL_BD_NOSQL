@@ -317,11 +317,11 @@ docker compose ps
     docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/04_cache_aside_y_persistencia.redis"
     ```
   * **Subtema 08.1 (Slide 153): Comprobación en Vivo: MongoDB vs Redis:**
-    * **¿Qué vamos a comprobar?** Que consultar datos en disco (MongoDB) toma varios milisegundos (y cientos de ms con 1M de registros), mientras que leer ese mismo resultado desde la memoria RAM (Redis) responde en **< 1 ms**, además de verificar que el carrito activo vive en RAM (`HSET`/`HGETALL`).
+    * **¿Qué vamos a comprobar?** Que consultar datos en disco sobre 1,000,000 de pedidos (`pedidos_benchmark`) en MongoDB toma **~400–600 ms** (`COLLSCAN`), mientras que leer ese mismo resultado desde la memoria RAM en Redis responde en **< 1 ms** (`avg ~0.10 ms`), además de verificar el carrito activo en RAM (`HSET`/`HGETALL`).
     ```bash
-    // 1. Medir lectura en disco en MongoDB (mongosh):
+    // 1. Medir lectura en disco sobre 1M de pedidos en MongoDB (veras ~400-600 ms):
     docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db
-    db.comercios.find({ "direccion.distrito": "Miraflores" }).explain("executionStats").executionStats.executionTimeMillis
+    db.pedidos_benchmark.find({ "ubicacion.distrito": "Miraflores" }).explain("executionStats").executionStats.executionTimeMillis
     db.pedidos.find().limit(1)
 
     // 2. Guardar en cache Redis y probar carrito en RAM (redis-cli):
@@ -335,7 +335,6 @@ docker compose ps
     // 3. Comprobar latencia sub-milisegundo desde el host:
     docker exec -it redis-megashop redis-cli -a redis2026 --intrinsic-latency 2
     ```
-    > **Tip docente:** Para mostrar un escaneo pesado de 1,000,000 de documentos en disco (~500 ms vs < 1 ms en Redis), ejecute en `mongosh`: `db.pedidos_benchmark.find({ distrito: "Miraflores" }).explain("executionStats").executionStats`
   * **Subtema 08.2 (Slide 157): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
     * **¿Qué vamos a hacer?** Simular una consulta guardada en caché con expiración automática (`EX 300`), extender su tiempo de vida (`EXPIRE`), quitarle la expiración (`PERSIST`) y volver a asignarle TTL para evitar datos obsoletos.
     ```text
