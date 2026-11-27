@@ -310,7 +310,7 @@ docker compose ps
 ### 🔹 SEMANA 08: Casos de Uso de Redis, Consolidación Bloque 1 & Preliminar
 * **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 147 a 162).
 * **Caso Motivador (Slide 149):** *¿Qué Pasa si se Apaga el Servidor RAM?* (Cache-Aside + Durabilidad híbrida RDB/AOF).
-* **Teoría:** Caché volátil vs almacén persistente, patrón Cache-Aside, ciclo de vida TTL (`EXPIRE`, `TTL`, `PERSIST`), políticas de desalojo LRU y mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF).
+* **Teoría:** Caché volátil vs almacén persistente, patrón Cache-Aside (diagrama visual en Slide 154), ciclo de vida TTL (`EXPIRE`, `TTL`, `PERSIST`), políticas de desalojo LRU y mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF). Glosario Técnico (Slide 160) y Pautas de Entrega Preliminar (Slide 161).
 * **Laboratorio en Vivo (Diapositivas 150 a 159):**
   * **Paso 0 (Slide 150): Ejecutar script oficial de Cache-Aside y Persistencia:**
     ```bash
