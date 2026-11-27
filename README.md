@@ -308,15 +308,24 @@ docker compose ps
 ---
 
 ### 🔹 SEMANA 08: Casos de Uso de Redis, Consolidación Bloque 1 & Preliminar
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 147 a 162).
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 147 a 164).
 * **Caso Motivador (Slide 149):** *¿Qué Pasa si se Apaga el Servidor RAM?* (Cache-Aside + Durabilidad híbrida RDB/AOF).
-* **Teoría:** Caché volátil vs almacén persistente, patrón Cache-Aside (diagrama visual en Slide 154), ciclo de vida TTL (`EXPIRE`, `TTL`, `PERSIST`), políticas de desalojo LRU y mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF). Glosario Técnico (Slide 160) y Pautas de Entrega Preliminar (Slide 161).
-* **Laboratorio en Vivo (Diapositivas 150 a 159):**
+* **Teoría:** Caché volátil vs almacén persistente, patrón Cache-Aside (diagrama visual en Slide 155), ciclo de vida TTL (`EXPIRE`, `TTL`, `PERSIST`), políticas de desalojo LRU y mecanismos de persistencia en disco: Snapshotting (RDB) vs Append-Only File (AOF). Glosario Técnico (Slide 162) y Pautas de Entrega Preliminar (Slide 163).
+* **Laboratorio en Vivo (Diapositivas 150 a 161):**
   * **Paso 0 (Slide 150): Ejecutar script oficial de Cache-Aside y Persistencia:**
     ```bash
     docker exec -i redis-megashop sh -c "redis-cli -a redis2026 < /scripts/redis/04_cache_aside_y_persistencia.redis"
     ```
-  * **Subtema 08.2 (Slide 156): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
+  * **Subtema 08.1 (Slide 153): Comprobación en Vivo — MongoDB (disco) vs Redis (RAM):**
+    ```bash
+    # 1. Medir lectura en disco en MongoDB (mongosh)
+    docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db --eval 'db.comercios.find({ "direccion.distrito": "Miraflores" }).explain("executionStats").executionStats.executionTimeMillis'
+    # 2. Guardar en caché Redis, leer carrito y medir latencia real en RAM
+    docker exec -it redis-megashop redis-cli -a redis2026 SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"}]' EX 300
+    docker exec -it redis-megashop redis-cli -a redis2026 GET cache:comercios:miraflores
+    docker exec -it redis-megashop redis-cli -a redis2026 --latency -c 5
+    ```
+  * **Subtema 08.2 (Slide 157): Patrón Cache-Aside y Control de Ciclo de Vida TTL:**
     ```text
     SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet"},{"nombre":"Polleria Criolla Real"}]' EX 300
     GET cache:comercios:miraflores
@@ -326,24 +335,32 @@ docker compose ps
     TTL cache:comercios:miraflores
     EXPIRE cache:comercios:miraflores 300
     ```
-  * **Subtema 08.3 (Slide 159): Snapshot RDB Asíncrono y Auditoría de Persistencia:**
+  * **Subtema 08.3 (Slide 160): Snapshot RDB Asíncrono y Auditoría de Persistencia:**
     ```text
     BGSAVE
     LASTSAVE
     INFO persistence
     INFO memory
     ```
+  * **Subtema 08.3 (Slide 161): Comprobación Real — Reinicio del Contenedor y Persistencia:**
+    ```bash
+    docker exec -it redis-megashop redis-cli -a redis2026 SET prueba:reinicio "Dato_Persistente_2026"
+    docker exec -it redis-megashop redis-cli -a redis2026 BGSAVE
+    docker restart redis-megashop
+    docker exec -it redis-megashop redis-cli -a redis2026 GET prueba:reinicio
+    docker exec -it redis-megashop ls -lh /data
+    ```
 
 ---
 
 ### 🔹 SEMANA 09: Taller de Retroalimentación Formativa Parcial
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 163 a 167).
-* **Actividad:** Auditoría técnica de avances, revisión de esquemas MongoDB, scripts de benchmark y estructuras Redis. Subsanación de errores frecuentes.
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 165 a 169).
+* **Actividad:** Auditoría técnica de avances (sin código nuevo en clase; revisión de esquemas MongoDB, scripts de benchmark y estructuras Redis de Semanas 04–08). Subsanación de errores frecuentes y checklist previo a la sustentación.
 
 ---
 
 ### 🔹 SEMANA 10: Sustentación de la Evaluación Parcial Definitiva [EPD] (40%)
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 168 a 172).
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 1.pptx` (Diapositivas 170 a 174).
 * **Evaluación:** Sustentación técnica individual y grupal según rúbrica vigesimal oficial (0 - 20 pts). Cierre de la primera mitad del curso.
 
 ---
@@ -395,15 +412,33 @@ docker compose ps
 
   SELECT * FROM telemetria_repartidor LIMIT 5;
   ```
+* **Comprobación en `cqlsh` — Partition Key vs Error (Slide 40):**
+  ```sql
+  USE megashop_telemetry;
+  INSERT INTO tracking_pedidos (pedido_id, evento_ts, latitud, longitud) VALUES ('ORD-2026-0001', toTimestamp(now()), -12.1211, -77.0297);
+  -- Consulta OPTIMA (directa por Partition Key):
+  SELECT * FROM tracking_pedidos WHERE pedido_id = 'ORD-2026-0001';
+  -- Consulta PROHIBIDA sin Partition Key (comprueba InvalidRequest):
+  SELECT * FROM tracking_pedidos WHERE latitud = -12.1211;
+  ```
 
 ---
 
 ### 🔹 SEMANA 14: Fundamentos de Bases de Datos de Grafos y Neo4j
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 39 a 49).
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 42 a 55).
 * **Teoría:** Modelo de Grafos de Propiedades (LGM), eliminación de la sobrecarga de JOINs relacionales (*Index-free Adjacency*).
-* **Laboratorio en Vivo (Slide 47):**
-  * Abrir interfaz gráfica **Neo4j Browser**: [http://localhost:7474](http://localhost:7474)
-  * Autenticación: `neo4j` / `zegel2026`.
+* **Laboratorio en Vivo (Slides 52 y 53):**
+  * Abrir interfaz gráfica **Neo4j Browser**: [http://localhost:7474](http://localhost:7474) (`neo4j` / `zegel2026`).
+  * **Comprobación en `cypher-shell` (Slide 53):**
+    ```bash
+    docker exec -it neo4j-megashop cypher-shell -u neo4j -p zegel2026
+    ```
+    ```cypher
+    CREATE (c:Cliente {id: 'C101', nombre: 'Ana Torres'})
+    CREATE (p:Producto {sku: 'P001', nombre: 'Burger Master'})
+    CREATE (c)-[:COMPRO {fecha: '2026-08-22', calificacion: 5}]->(p);
+    MATCH (c:Cliente)-[r:COMPRO]->(p:Producto) RETURN c.nombre, type(r), p.nombre;
+    ```
 
 ---
 
@@ -430,9 +465,17 @@ docker compose ps
 ---
 
 ### 🔹 SEMANA 16: Consideraciones Avanzadas en Soluciones NoSQL
-* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 60 a 69).
+* **Presentación:** `Bases de Datos no Relacionales - Bloque 2.pptx` (Diapositivas 67 a 78).
 * **Teoría:** Replicación en clúster (Replica Sets), Sharding horizontal (Chunking, Router mongos), Consistencia Eventual afinada (Read/Write Concerns, Quorum), Seguridad RBAC y políticas de respaldo.
-* **Laboratorio en Vivo (Slide 66):** Auditoría de réplicas en MongoDB y diagnóstico de consistencia en Cassandra.
+* **Comprobación en Vivo — RBAC y Backup Real (Slide 75):**
+  ```bash
+  # 1. Crear usuario de solo lectura (RBAC) en mongosh
+  docker exec -it mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin megashop_db --eval 'db.createUser({ user: "analista_bi", pwd: "zegel_ro", roles: [{ role: "read", db: "megashop_db" }] })'
+  # 2. Comprobar que el usuario NO puede borrar documentos (not authorized)
+  docker exec -it mongo-megashop mongosh -u analista_bi -p zegel_ro --authenticationDatabase megashop_db megashop_db --eval "db.comercios.deleteMany({})"
+  # 3. Backup comprimido en caliente
+  docker exec -it mongo-megashop mongodump -u admin -p zegel2026 --authenticationDatabase admin --db megashop_db --archive=/tmp/backup_clase.gz --gzip
+  ```
 
 ---
 
