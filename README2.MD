@@ -9,12 +9,12 @@
 | # | Requisito | Dónde se cumple |
 |---|---|---|
 | 1 | Analizar el caso y las entidades | Sección 1 |
-| 2 | Definir al menos 3 colecciones y qué va en Redis | Sección 2 |
+| 2 | Definir al menos 3 colecciones (ampliado a 5 en S07) y qué va en Redis | Sección 2 |
 | 3 | Esquema BSON por colección y justificación de Redis | Sección 3 |
 | 4 | Dataset mínimo de 200 registros distribuidos | Sección 4 + `09_seed_200_registros.js` |
-| 5a | 5 consultas en MongoDB | Sección 5a + `10_consultas_evaluacion.js` |
-| 5b | Set/Get, expiración y hashes en Redis | Sección 5b + scripts `03-redis/01` y `02` |
-| 6 | Evidencia en video | Sección 6 (guion y checklist) |
+| 5a | 5+ consultas en MongoDB (`$elemMatch`, `$lookup`, `.explain()` ESR) | Sección 5a + `10_consultas_evaluacion.js` |
+| 5b | Set/Get, expiración, hashes y estados de pedido en Redis | Sección 5b + scripts `03-redis/01` a `05` |
+| 6 | Evidencia en video / demo en vivo | Sección 6 (guion y checklist) |
 | 7 | Documentación y comparación relacional | Sección 7a y 7b |
 
 ---
@@ -24,25 +24,29 @@
 Requisitos: Docker Desktop activo y el repositorio clonado.
 
 ```powershell
-# 1. Levantar los contenedores
-docker compose up -d
+# 1. Levantar los contenedores del Parcial (MongoDB y Redis)
+docker compose up -d mongo-megashop redis-megashop
 
 # 2. Verificar que estén arriba
 docker ps --format "{{.Names}}`t{{.Status}}"
 
-# 3. Inicializar esquemas e índices
+# 3. Inicializar las 5 colecciones ($jsonSchema) e índices (incluyendo regla ESR)
 docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet `
   --file /scripts/mongodb/01_init_schema_validation.js
 
-# 4. Cargar el dataset de prueba (>= 200 registros)
+# 4. Cargar catálogo y pedidos base de clase
+docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet `
+  --file /scripts/mongodb/02_seed_catalogo_pedidos.js
+
+# 5. Cargar el dataset de prueba (>= 200 registros distribuidos en 5 colecciones)
 docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet `
   --file /scripts/mongodb/09_seed_200_registros.js
 
-# 5. Ejecutar las 5 consultas de evaluación
+# 6. Ejecutar las consultas de evaluación + auditoría ESR (.explain)
 docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet `
   --file /scripts/mongodb/10_consultas_evaluacion.js
 
-# 6. Ejecutar los scripts de Redis (texto plano)
+# 7. Ejecutar los 5 scripts de Redis (texto plano)
 Get-Content -Raw .\03-redis\01_sesiones_y_tokens.redis |
   docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
 Get-Content -Raw .\03-redis\02_carritos_compra_hashes.redis |
@@ -50,6 +54,8 @@ Get-Content -Raw .\03-redis\02_carritos_compra_hashes.redis |
 Get-Content -Raw .\03-redis\03_ranking_repartidores_sorted_sets.redis |
   docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
 Get-Content -Raw .\03-redis\04_cache_aside_y_persistencia.redis |
+  docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
+Get-Content -Raw .\03-redis\05_estados_pedidos.redis |
   docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
 ```
 
@@ -62,9 +68,9 @@ Get-Content -Raw .\03-redis\04_cache_aside_y_persistencia.redis |
 
 > Los scripts de Mongo están montados en `/scripts/mongodb` y los de Redis en `/scripts/redis`, por eso se pueden ejecutar por ruta sin copiarlos.
 
-> **Si la base ya tiene datos**, omite el paso 3 (`01_init_schema_validation.js` crea las colecciones y fallaría si ya existen). Para partir de cero: `docker compose down -v` y luego `docker compose up -d`.
+> **El script `01_init_schema_validation.js` es idempotente** (crea las colecciones si faltan o actualiza sus validadores con `collMod` si ya existen). Para reiniciar todo desde cero: `docker compose down -v` y luego `docker compose up -d mongo-megashop redis-megashop`.
 >
-> El seed `09_...js` sí es idempotente y se puede volver a ejecutar para restaurar el dataset después de las consultas de actualización/eliminación.
+> El seed `09_...js` también es idempotente y se puede volver a ejecutar para restaurar el dataset después de las consultas de actualización/eliminación.
 
 ---
 
@@ -120,24 +126,28 @@ Repartidor     →  ranking en tiempo real (Redis ZSET)
 
 ## 2. Esquemas iniciales
 
-### 2.1 Colecciones en MongoDB (4 colecciones)
+### 2.1 Colecciones en MongoDB (5 colecciones)
 
 | Colección | Documentos de prueba | Propósito | Modelo |
 |---|---:|---|---|
 | `clientes` | 30 | Maestro de clientes | Documento plano con datos de contacto |
 | `comercios` | 8 | Negocios y su ubicación | Documento con `direccion` embebida |
 | `productos` | 25 | Catálogo polimórfico | Documento con `especificaciones` variable + `tags` |
-| `pedidos` | 206 | Cabecera + ítems + estado | **Ítems embebidos** (1–3 por pedido) |
+| `repartidores` | 16 | Flota de repartidores | Maestro con DNI único, vehículo y calificación |
+| `pedidos` | 206 | Cabecera + ítems + estado | **Ítems embebidos** (1–3 por pedido) + ref. a `repartidor_id` |
 
-> Se cumple el mínimo de **3 colecciones**; en total el dataset tiene **269 documentos**.
+> Se supera el mínimo de la rúbrica (3 colecciones) y se cumple la ampliación de clase (5 colecciones); en total el dataset tiene **285 documentos**.
 
 ### 2.2 Qué se guarda en Redis
 
 | Clave | Tipo Redis | TTL | Uso |
 |---|---|---:|---|
 | `session:usr:{id}` | String (JSON) | 3600 s | Sesión activa del usuario |
+| `cliente:activo:{cliente_id}` | String (JSON) | 3600 s | Perfil crítico de cliente en memoria |
 | `token:pwd_reset:usr:{id}` | String | 900 s | Token temporal de recuperación |
 | `cart:usr:{id}` | Hash | 1800 s | Carrito: `sku → cantidad` |
+| `pedido:estado:{numero_orden}` | Hash | 7200 s | Estado en vivo del pedido + repartidor asignado |
+| `repartidor:metricas:{id}` | Hash | — | Entregas diarias atómicas (`HINCRBY`) |
 | `ranking:repartidores` | Sorted Set | — | Ranking por calificación |
 | `notificaciones:usr:{id}` | List | — | Cola FIFO de notificaciones |
 | `cache:comercios:{distrito}` | String (JSON) | 300 s | Cache-Aside de consultas Mongo |
@@ -216,7 +226,26 @@ Validador `$jsonSchema`: campos obligatorios, email con patrón, `segmento` enum
 
 Índices: `sku` (único), `{comercio_id, precio}`.
 
-### 3.4 `pedidos` (BSON) — ítems embebidos
+### 3.4 `repartidores` (BSON — 5.ª colección)
+
+```javascript
+{
+  "_id": ObjectId("..."),
+  "repartidor_id": "REP-001",
+  "nombre": "Pedro Gomez",
+  "dni": "72451890",
+  "telefono": "987111001",
+  "vehiculo": "MOTO",                 // MOTO | BICICLETA | AUTO
+  "distrito_base": "Miraflores",
+  "calificacion_promedio": 4.95,      // 0..5
+  "estado": "EN_RUTA",                // DISPONIBLE | EN_RUTA | INACTIVO
+  "fecha_ingreso": ISODate("2026-01-10T00:00:00Z")
+}
+```
+
+Índices: `repartidor_id` (único), `dni` (único), `{distrito_base: 1, estado: 1, calificacion_promedio: -1}`.
+
+### 3.5 `pedidos` (BSON) — ítems embebidos + índices ESR
 
 ```javascript
 {
@@ -254,7 +283,7 @@ Validador `$jsonSchema`: campos obligatorios, email con patrón, `segmento` enum
 
 > Los pedidos `ENTREGADO` agregan `fecha_entrega` y `calificacion_cliente`; los demás estados no los tienen.
 
-Índices: `numero_orden` (único), `{cliente_id, fecha_creacion: -1}`, `{estado, fecha_creacion: -1}`, `{"ubicacion.distrito": 1}`.
+Índices: `numero_orden` (único), `{cliente_id, fecha_creacion: -1}`, `{estado: 1, fecha_creacion: -1, total: 1}` (**Regla ESR**: Equality `estado` → Sort `fecha_creacion` → Range `total`), `{"ubicacion.distrito": 1, fecha_creacion: -1, total: 1}` (**Regla ESR** por distrito), `{repartidor_id: 1, fecha_creacion: -1}`.
 
 **Por qué los ítems van embebidos**
 
@@ -306,8 +335,9 @@ docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationData
 | `clientes` | 30 | 30 nuevos |
 | `comercios` | 8 | 4 originales + 4 nuevos |
 | `productos` | 25 | 9 originales + 16 nuevos |
+| `repartidores` | 16 | 16 repartidores (5.ª colección) |
 | `pedidos` | 206 | 6 originales + 200 nuevos |
-| **Total** | **269** | **≥ 200 ✔** |
+| **Total** | **285** | **≥ 200 ✔** |
 
 ### 4.3 Distribución de los 200 pedidos nuevos
 
@@ -341,7 +371,7 @@ docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationData
 
 ```powershell
 docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet `
-  --eval 'const d=db.getSiblingDB("megashop_db"); ["clientes","comercios","productos","pedidos"].forEach(c=>print(c+": "+d.getCollection(c).countDocuments()))'
+  --eval 'const d=db.getSiblingDB("megashop_db"); ["clientes","comercios","productos","repartidores","pedidos"].forEach(c=>print(c+": "+d.getCollection(c).countDocuments()))'
 ```
 
 Salida esperada:
@@ -350,6 +380,7 @@ Salida esperada:
 clientes: 30
 comercios: 8
 productos: 25
+repartidores: 16
 pedidos: 206
 ```
 
@@ -476,6 +507,16 @@ Resultado:
 Documentos eliminados: 1
 ```
 
+#### 6) Consultas avanzadas incluidas en `10_consultas_evaluacion.js`
+
+- **Filtro en arrays (`$elemMatch`):** pedidos con al menos un ítem de `precio_unitario >= 30` y `cantidad >= 2`.
+- **Pipelines multietapa (`$unwind` + `$lookup`):**
+  - Top 5 productos por ingresos cruzando `pedidos` con `comercios`.
+  - Top 5 repartidores por entregas completadas cruzando `pedidos` (`ENTREGADO`) con la 5.ª colección `repartidores`.
+- **Auditoría de índice compuesto ESR con `.explain("executionStats")`:**
+  - Consulta: `db.pedidos.find({ estado: "ENTREGADO", total: { $gte: 50 } }).sort({ fecha_creacion: -1 }).limit(10).explain("executionStats")`
+  - Resultado verificado: `LIMIT <- PROJECTION_SIMPLE <- FETCH <- IXSCAN` usando el índice `estado_1_fecha_creacion_-1_total_1`, **10 documentos examinados**, **0 ms** y **sin `SORT` en memoria RAM**.
+
 ### 5b. Operaciones funcionales en Redis
 
 #### Set / Get + expiración (script 01)
@@ -544,6 +585,19 @@ EXPIRE cache:comercios:miraflores 300 → 1
 BGSAVE → Background saving started
 INFO persistence → rdb_last_bgsave_status:ok, aof_enabled:1
 ```
+
+#### Estados de pedidos en tiempo real y cliente activo (script 05)
+
+```text
+SET cliente:activo:CLI-10007 '{"cliente_id":"CLI-10007","nombre":"Pedro Vargas",...}' EX 3600
+HSET pedido:estado:ORD-2026-1179 estado "EN_CAMINO" cliente_id "CLI-10007" repartidor_id "REP-001" distrito "Jesus Maria" total "121.80"
+EXPIRE pedido:estado:ORD-2026-1179 7200
+HSET pedido:estado:ORD-2026-1179 estado "ENTREGADO"
+HINCRBY repartidor:metricas:REP-001 entregas_hoy 1
+DEL pedido:estado:ORD-TEST-DELETE
+```
+
+Benchmark en RAM verificado (`redis-benchmark -t set,get -n 10000 -q`): `SET` ~66,666 ops/s (`p50 = 0.351 ms`) y `GET` ~68,027 ops/s (`p50 = 0.367 ms`).
 
 ---
 
@@ -614,6 +668,7 @@ db.pedidos.findOne(
 | Redis: carrito | `03-redis/02_carritos_compra_hashes.redis` | Hashes, `HINCRBY`, `HDEL`, TTL |
 | Redis: ranking | `03-redis/03_ranking_repartidores_sorted_sets.redis` | ZSET y Lists |
 | Redis: caché | `03-redis/04_cache_aside_y_persistencia.redis` | Cache-Aside, RDB/AOF |
+| Redis: estados pedido | `03-redis/05_estados_pedidos.redis` | Estados de pedido en Hash + TTL, cliente activo y `DEL` |
 
 **Justificación del modelo documental**
 
@@ -702,7 +757,8 @@ proyecto-megashop/
 │   ├── 01_sesiones_y_tokens.redis
 │   ├── 02_carritos_compra_hashes.redis
 │   ├── 03_ranking_repartidores_sorted_sets.redis
-│   └── 04_cache_aside_y_persistencia.redis
+│   ├── 04_cache_aside_y_persistencia.redis
+│   └── 05_estados_pedidos.redis
 ├── 04-cassandra/
 └── 05-neo4j/
 ```

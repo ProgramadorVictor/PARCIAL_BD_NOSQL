@@ -3,24 +3,23 @@
  * MEGASHOP - MONGODB 7.0 SCRIPT 09: DATASET DE PRUEBA (>= 200 REGISTROS)
  * Bases de Datos no Relacionales | Zegel (Ciclo 2026-II)
  * ============================================================================
- * Genera un dataset reproducible y distribuido para la evaluacion:
- *   - clientes  : 30 documentos
- *   - comercios:  8 documentos (4 existentes + 4 nuevos)
- *   - productos : 25 documentos (9 existentes + 16 nuevos)
- *   - pedidos   : 200 documentos (6 existentes + 200 nuevos)
- * Total: 263+ documentos, superando el minimo de 200.
+ * Genera un dataset reproducible y distribuido en 5 colecciones:
+ *   - clientes     : 30 documentos
+ *   - comercios    :  8 documentos (4 existentes + 4 nuevos)
+ *   - productos    : 25 documentos (9 existentes + 16 nuevos)
+ *   - repartidores : 16 documentos (5ta coleccion)
+ *   - pedidos      : 206 documentos (6 existentes + 200 nuevos)
+ * Total: 285 documentos, superando el minimo de 200.
  *
  * Es idempotente: usa upserts por clave natural, se puede ejecutar varias veces.
- * Ejecutar:
- *   docker exec -i mongo-megashop mongosh -u admin -p zegel2026 \
- *     --authenticationDatabase admin --quiet < 02-mongodb/09_seed_200_registros.js
+ * Ejecutar despues de 01_init_schema_validation.js y 02_seed_catalogo_pedidos.js.
  * ============================================================================
  */
 
 db = db.getSiblingDB("megashop_db");
 
 print("\n" + "=".repeat(75));
-print("MEGASHOP - GENERANDO DATASET DE PRUEBA (>= 200 REGISTROS)");
+print("MEGASHOP - GENERANDO DATASET DE PRUEBA (5 COLECCIONES, >= 200 REGISTROS)");
 print("=".repeat(75));
 
 // ----------------------------------------------------------------------------
@@ -47,28 +46,10 @@ function money(n) {
 }
 
 // ----------------------------------------------------------------------------
-// 1. COLECCION CLIENTES (con validador si no existe)
+// 1. COLECCION CLIENTES (guarda de creacion por si no se corrio script 01)
 // ----------------------------------------------------------------------------
 if (!db.getCollectionNames().includes("clientes")) {
-  db.createCollection("clientes", {
-    validator: {
-      $jsonSchema: {
-        bsonType: "object",
-        required: ["cliente_id", "nombre", "email", "distrito", "fecha_registro"],
-        properties: {
-          cliente_id: { bsonType: "string", description: "Identificador legible CLI-XXXXX" },
-          nombre: { bsonType: "string" },
-          email: { bsonType: "string", pattern: "^[^@]+@[^@]+\\.[^@]+$" },
-          telefono: { bsonType: "string" },
-          distrito: { bsonType: "string" },
-          segmento: { enum: ["NUEVO", "FRECUENTE", "VIP"] },
-          fecha_registro: { bsonType: "date" },
-          activo: { bsonType: "bool" }
-        }
-      }
-    }
-  });
-  print("Coleccion 'clientes' creada con validador $jsonSchema.");
+  db.createCollection("clientes");
 }
 db.clientes.createIndex({ cliente_id: 1 }, { unique: true });
 db.clientes.createIndex({ distrito: 1, segmento: 1 });
@@ -168,7 +149,42 @@ db.productos.bulkWrite(
 print(`OK productos: ${db.productos.countDocuments()} documentos.`);
 
 // ----------------------------------------------------------------------------
-// 4. PEDIDOS: 200 ordenes distribuidas en estados, distritos y fechas
+// 4. REPARTIDORES (5ta coleccion: 16 repartidores, alineados con Redis ZSET)
+// ----------------------------------------------------------------------------
+if (!db.getCollectionNames().includes("repartidores")) {
+  db.createCollection("repartidores");
+}
+db.repartidores.createIndex({ repartidor_id: 1 }, { unique: true });
+db.repartidores.createIndex({ dni: 1 }, { unique: true });
+db.repartidores.createIndex({ distrito_base: 1, estado: 1, calificacion_promedio: -1 });
+
+const repartidores = [
+  { repartidor_id: "REP-001", nombre: "Pedro Gomez", dni: "72451890", telefono: "987111001", vehiculo: "MOTO", distrito_base: "Miraflores", calificacion_promedio: 4.95, estado: "EN_RUTA", fecha_ingreso: new Date(Date.UTC(2026, 0, 10)) },
+  { repartidor_id: "REP-002", nombre: "Maria Quispe", dni: "73451891", telefono: "987111002", vehiculo: "MOTO", distrito_base: "San Isidro", calificacion_promedio: 4.88, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 0, 15)) },
+  { repartidor_id: "REP-003", nombre: "Luis Rodriguez", dni: "74451892", telefono: "987111003", vehiculo: "BICICLETA", distrito_base: "Surco", calificacion_promedio: 4.92, estado: "EN_RUTA", fecha_ingreso: new Date(Date.UTC(2026, 0, 20)) },
+  { repartidor_id: "REP-004", nombre: "Ana Torres", dni: "75451893", telefono: "987111004", vehiculo: "MOTO", distrito_base: "Barranco", calificacion_promedio: 4.75, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 1, 1)) },
+  { repartidor_id: "REP-005", nombre: "Carlos Mendoza", dni: "76451894", telefono: "987111005", vehiculo: "AUTO", distrito_base: "La Molina", calificacion_promedio: 4.81, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 1, 5)) },
+  { repartidor_id: "REP-006", nombre: "Lucia Rojas", dni: "77451895", telefono: "987111006", vehiculo: "BICICLETA", distrito_base: "Jesus Maria", calificacion_promedio: 4.86, estado: "EN_RUTA", fecha_ingreso: new Date(Date.UTC(2026, 1, 12)) },
+  { repartidor_id: "REP-007", nombre: "Diego Castillo", dni: "78451896", telefono: "987111007", vehiculo: "MOTO", distrito_base: "Lince", calificacion_promedio: 4.79, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 1, 20)) },
+  { repartidor_id: "REP-008", nombre: "Valeria Flores", dni: "79451897", telefono: "987111008", vehiculo: "MOTO", distrito_base: "San Borja", calificacion_promedio: 4.90, estado: "EN_RUTA", fecha_ingreso: new Date(Date.UTC(2026, 2, 1)) },
+  { repartidor_id: "REP-009", nombre: "Jorge Vargas", dni: "70451898", telefono: "987111009", vehiculo: "AUTO", distrito_base: "Miraflores", calificacion_promedio: 4.72, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 2, 10)) },
+  { repartidor_id: "REP-010", nombre: "Elena Sanchez", dni: "71451899", telefono: "987111010", vehiculo: "BICICLETA", distrito_base: "San Isidro", calificacion_promedio: 4.84, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 2, 18)) },
+  { repartidor_id: "REP-011", nombre: "Miguel Paredes", dni: "72551801", telefono: "987111011", vehiculo: "MOTO", distrito_base: "Surco", calificacion_promedio: 4.68, estado: "EN_RUTA", fecha_ingreso: new Date(Date.UTC(2026, 3, 2)) },
+  { repartidor_id: "REP-012", nombre: "Sofia Chavez", dni: "73551802", telefono: "987111012", vehiculo: "MOTO", distrito_base: "La Molina", calificacion_promedio: 4.91, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 3, 14)) },
+  { repartidor_id: "REP-013", nombre: "Andres Salazar", dni: "74551803", telefono: "987111013", vehiculo: "AUTO", distrito_base: "San Borja", calificacion_promedio: 4.65, estado: "INACTIVO", fecha_ingreso: new Date(Date.UTC(2026, 3, 25)) },
+  { repartidor_id: "REP-014", nombre: "Camila Herrera", dni: "75551804", telefono: "987111014", vehiculo: "BICICLETA", distrito_base: "Barranco", calificacion_promedio: 4.87, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 4, 5)) },
+  { repartidor_id: "REP-015", nombre: "Fernando Diaz", dni: "76551805", telefono: "987111015", vehiculo: "MOTO", distrito_base: "Jesus Maria", calificacion_promedio: 4.77, estado: "DISPONIBLE", fecha_ingreso: new Date(Date.UTC(2026, 4, 15)) },
+  { repartidor_id: "REP-016", nombre: "Paola Campos", dni: "77551806", telefono: "987111016", vehiculo: "MOTO", distrito_base: "Lince", calificacion_promedio: 4.62, estado: "INACTIVO", fecha_ingreso: new Date(Date.UTC(2026, 5, 1)) }
+];
+db.repartidores.bulkWrite(
+  repartidores.map(r => ({ replaceOne: { filter: { repartidor_id: r.repartidor_id }, replacement: r, upsert: true } })),
+  { ordered: false }
+);
+const repartidoresActivos = repartidores.filter(r => r.estado !== "INACTIVO");
+print(`OK repartidores: ${db.repartidores.countDocuments()} documentos.`);
+
+// ----------------------------------------------------------------------------
+// 5. PEDIDOS: 200 ordenes distribuidas en estados, distritos, fechas y repartidores
 // ----------------------------------------------------------------------------
 const estadosPool =
   Array(80).fill("ENTREGADO")
@@ -226,6 +242,9 @@ for (let i = 0; i < 200; i++) {
     metodo_pago: pick(metodosPago),
     fecha_creacion: fecha
   };
+  if (estado === "EN_CAMINO" || estado === "ENTREGADO") {
+    pedido.repartidor_id = pick(repartidoresActivos).repartidor_id;
+  }
   if (estado === "ENTREGADO") {
     pedido.fecha_entrega = new Date(fecha.getTime() + (30 + Math.floor(rnd() * 31)) * 60 * 1000);
     pedido.calificacion_cliente = rnd() > 0.25 ? 5 : 4;
@@ -237,16 +256,19 @@ db.pedidos.bulkWrite(
   pedidos.map(p => ({ replaceOne: { filter: { numero_orden: p.numero_orden }, replacement: p, upsert: true } })),
   { ordered: false }
 );
-print(`OK pedidos: ${db.pedidos.countDocuments()} documentos (200 nuevos + 6 originales).`);
+print(`OK pedidos: ${db.pedidos.countDocuments()} documentos.`);
 
 // ----------------------------------------------------------------------------
-// 5. RESUMEN Y VERIFICACION DEL MINIMO DE 200 REGISTROS
+// 6. RESUMEN Y VERIFICACION DEL MINIMO DE 200 REGISTROS EN 5 COLECCIONES
 // ----------------------------------------------------------------------------
-const totalDocs =
-  db.clientes.countDocuments() +
-  db.comercios.countDocuments() +
-  db.productos.countDocuments() +
-  db.pedidos.countDocuments();
+const colecciones = ["clientes", "comercios", "productos", "repartidores", "pedidos"];
+let totalDocs = 0;
+print("\n--- Totales por coleccion (5 colecciones) ---");
+colecciones.forEach(c => {
+  const count = db.getCollection(c).countDocuments();
+  totalDocs += count;
+  print(`  ${c.padEnd(14)}: ${count}`);
+});
 
 print("\n--- Distribucion de pedidos por estado ---");
 db.pedidos.aggregate([

@@ -1,0 +1,33 @@
+ECHO "============================================================================"
+ECHO "MEGASHOP - REDIS 7.2 SCRIPT 05: ESTADOS DE PEDIDOS Y CLIENTES EN MEMORIA"
+ECHO "============================================================================"
+
+ECHO "--- 1. Verificar salud del Event Loop ---"
+PING
+
+ECHO "--- 2. Guardar cliente activo en memoria con TTL de 1 hora (3600 s) ---"
+SET cliente:activo:CLI-10007 '{"cliente_id":"CLI-10007","nombre":"Pedro Vargas","distrito":"Jesus Maria","segmento":"FRECUENTE"}' EX 3600
+GET cliente:activo:CLI-10007
+TTL cliente:activo:CLI-10007
+
+ECHO "--- 3. Registrar estado de pedido activo en Hash con TTL de 2 horas (7200 s) ---"
+DEL pedido:estado:ORD-2026-1179
+HSET pedido:estado:ORD-2026-1179 estado "EN_CAMINO" cliente_id "CLI-10007" repartidor_id "REP-001" distrito "Jesus Maria" total "121.80"
+EXPIRE pedido:estado:ORD-2026-1179 7200
+HGETALL pedido:estado:ORD-2026-1179
+TTL pedido:estado:ORD-2026-1179
+
+ECHO "--- 4. Actualizar estado del pedido a ENTREGADO y sumar entrega atomica al repartidor ---"
+HSET pedido:estado:ORD-2026-1179 estado "ENTREGADO"
+HGET pedido:estado:ORD-2026-1179 estado
+HINCRBY repartidor:metricas:REP-001 entregas_hoy 1
+HGETALL repartidor:metricas:REP-001
+
+ECHO "--- 5. Eliminacion segura de clave temporal con DEL y verificacion con EXISTS ---"
+SET pedido:estado:ORD-TEST-DELETE "CANCELADO" EX 60
+GET pedido:estado:ORD-TEST-DELETE
+DEL pedido:estado:ORD-TEST-DELETE
+EXISTS pedido:estado:ORD-TEST-DELETE
+
+ECHO "--- 6. Escaneo no bloqueante de estados de pedido activos ---"
+SCAN 0 MATCH pedido:estado:* COUNT 20
