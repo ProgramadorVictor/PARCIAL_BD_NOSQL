@@ -1,0 +1,16 @@
+ECHO "============================================================================"
+ECHO "MEGASHOP GAMING - REDIS 7.2 SCRIPT 01: SESIONES GAMER Y TOKENS DE CHECKOUT"
+ECHO "============================================================================"
+
+ECHO "--- 1. Comprobar latencia del Event Loop en memoria RAM ---"
+PING
+
+ECHO "--- 2. Guardar sesion de usuario gamer con TTL automatico de 1 hora (3600s) ---"
+SET session:gamer:CLI-G007 '{"cliente_id":"CLI-G007","nombre":"Pedro Vargas","nivel_gamer":"PRO_VIP","plataforma":"PC","distrito":"Jesus Maria"}' EX 3600
+GET session:gamer:CLI-G007
+TTL session:gamer:CLI-G007
+
+ECHO "--- 3. Generar token temporal de checkout seguro con TTL de 10 minutos (600s) ---"
+SET token:checkout:CLI-G007 "chk_gaming_9f2a8c11_2026" EX 600
+GET token:checkout:CLI-G007
+TTL token:checkout:CLI-G007

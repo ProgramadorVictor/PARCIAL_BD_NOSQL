@@ -1,0 +1,20 @@
+ECHO "============================================================================"
+ECHO "MEGASHOP GAMING - REDIS 7.2 SCRIPT 02: CARRITO DE ARMADO PC (HASH + TTL)"
+ECHO "============================================================================"
+
+ECHO "--- 1. Inicializar carrito de armado PC para el cliente CLI-G007 ---"
+DEL cart:gamer:CLI-G007
+HSET cart:gamer:CLI-G007 "SKU-GPU-001" 1 "SKU-PER-001" 1 "SKU-MON-001" 1
+
+ECHO "--- 2. Asignar expiracion de 30 minutos (1800s) para liberar carritos abandonados ---"
+EXPIRE cart:gamer:CLI-G007 1800
+TTL cart:gamer:CLI-G007
+
+ECHO "--- 3. Aumentar atomicamente cantidad de monitores (+1) para setup dual ---"
+HINCRBY cart:gamer:CLI-G007 "SKU-MON-001" 1
+HGETALL cart:gamer:CLI-G007
+HLEN cart:gamer:CLI-G007
+
+ECHO "--- 4. Quitar teclado del carrito y consultar estado final ---"
+HDEL cart:gamer:CLI-G007 "SKU-PER-001"
+HGETALL cart:gamer:CLI-G007

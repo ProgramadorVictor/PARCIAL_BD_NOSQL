@@ -1,0 +1,21 @@
+ECHO "============================================================================"
+ECHO "MEGASHOP GAMING - REDIS 7.2 SCRIPT 04: CACHE-ASIDE Y RANKING DE PRODUCTOS"
+ECHO "============================================================================"
+
+ECHO "--- 1. Patron Cache-Aside: guardar top GPUs consultadas desde MongoDB (TTL 300s) ---"
+SET cache:gaming:top_gpus '[{"sku":"SKU-GPU-001","nombre":"RTX 4070 Super 12GB","precio":2899},{"sku":"SKU-GPU-002","nombre":"RX 7800 XT 16GB","precio":2299}]' EX 300
+GET cache:gaming:top_gpus
+TTL cache:gaming:top_gpus
+
+ECHO "--- 2. Control de ciclo TTL (EXPIRE / PERSIST / EXPIRE) y respaldo RDB ---"
+EXPIRE cache:gaming:top_gpus 600
+PERSIST cache:gaming:top_gpus
+TTL cache:gaming:top_gpus
+EXPIRE cache:gaming:top_gpus 300
+BGSAVE
+
+ECHO "--- 3. Ranking en tiempo real de productos gaming mas buscados (Sorted Set) ---"
+DEL ranking:gaming:productos
+ZADD ranking:gaming:productos 420 "SKU-GPU-001:RTX_4070_Super" 385 "SKU-CON-001:PlayStation_5_Slim" 310 "SKU-MON-004:Monitor_OLED_27" 275 "SKU-GPU-003:Ryzen_7_7800X3D"
+ZINCRBY ranking:gaming:productos 55 "SKU-CON-001:PlayStation_5_Slim"
+ZREVRANGE ranking:gaming:productos 0 2 WITHSCORES

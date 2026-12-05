@@ -1,0 +1,25 @@
+ECHO "============================================================================"
+ECHO "MEGASHOP GAMING - REDIS 7.2 SCRIPT 03: TRACKING EN VIVO Y FLASH SALE"
+ECHO "============================================================================"
+
+ECHO "--- 1. Registrar estado en vivo de pedido activo en Hash con TTL de 2h (7200s) ---"
+DEL pedido:tracking:ORD-G2026-0175
+HSET pedido:tracking:ORD-G2026-0175 estado "EN_CAMINO" cliente_id "CLI-G007" repartidor_id "REP-G01" distrito "Jesus Maria" total "2899.00"
+EXPIRE pedido:tracking:ORD-G2026-0175 7200
+HGETALL pedido:tracking:ORD-G2026-0175
+TTL pedido:tracking:ORD-G2026-0175
+
+ECHO "--- 2. Actualizar estado a ENTREGADO en tiempo real ---"
+HSET pedido:tracking:ORD-G2026-0175 estado "ENTREGADO"
+HGET pedido:tracking:ORD-G2026-0175 estado
+
+ECHO "--- 3. Reserva atomica de stock en Flash Sale de GPUs (DECR sin sobreventa) ---"
+SET stock:flash:SKU-GPU-001 8 EX 3600
+DECR stock:flash:SKU-GPU-001
+DECR stock:flash:SKU-GPU-001
+GET stock:flash:SKU-GPU-001
+
+ECHO "--- 4. Limpieza segura de clave temporal con DEL y verificacion con EXISTS ---"
+SET pedido:tracking:ORD-TEST-DEL "CANCELADO" EX 60
+DEL pedido:tracking:ORD-TEST-DEL
+EXISTS pedido:tracking:ORD-TEST-DEL
