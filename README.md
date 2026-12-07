@@ -2,27 +2,25 @@
 
 ## 📋 Datos Generales del Proyecto
 
-| Campo | Detalle |
-| :--- | :--- |
-| **Grupo** | **Grupo 06** |
-| **Proyecto** | MegaShop Gaming — Tienda Especializada en Hardware PC, Periféricos, Monitores y Consolas |
-| **Evaluación** | Evaluación Parcial — Bases de Datos no Relacionales |
-| **Institución / Ciclo** | Escuela de Tecnología — Zegel \| 5to Ciclo \| Ciclo 2026-II |
-| **Docente Titular** | Ing. Félix Rafael Contreras Martínez |
-| **Stack Tecnológico** | MongoDB 7.0 (Documental) + Redis 7.2 Stack (Clave-Valor en Memoria RAM) + Docker Compose |
-| **Base de Datos** | `megashop_gaming_db` |
-| **Repositorio GitHub** | [https://github.com/ProgramadorVictor/PARCIAL_BD_NOSQL](https://github.com/ProgramadorVictor/PARCIAL_BD_NOSQL) |
+| Campo                   | Detalle                                                                                                        |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Grupo**               | **Grupo 06**                                                                                                   |
+| **Proyecto**            | MegaShop Gaming — Tienda Especializada en Hardware PC, Periféricos, Monitores y Consolas                       |
+| **Evaluación**          | Evaluación Parcial — Bases de Datos no Relacionales                                                            |
+| **Institución / Ciclo** | Escuela de Tecnología — Zegel \| 5to Ciclo \| Ciclo 2026-II                                                    |
+| **Docente Titular**     | Ing. Félix Rafael Contreras Martínez                                                                           |
+| **Stack Tecnológico**   | MongoDB 7.0 (Documental) + Redis 7.2 Stack (Clave-Valor en Memoria RAM) + Docker Compose                       |
+| **Base de Datos**       | `megashop_gaming_db`                                                                                           |
+| **Repositorio GitHub**  | [https://github.com/ProgramadorVictor/PARCIAL_BD_NOSQL](https://github.com/ProgramadorVictor/PARCIAL_BD_NOSQL) |
 
 ## 👥 Integrantes — Grupo 06
 
-| N.° | Apellidos y Nombres | Rol |
-| :---: | :--- | :--- |
-| **1** | **Aiquipa [Segundo Apellido], Cristian [Segundo Nombre]** | Integrante — Grupo 06 |
-| **2** | **Arista [Segundo Apellido], Diego [Segundo Nombre]** | Integrante — Grupo 06 |
-| **3** | **Collao [Segundo Apellido], Zair [Segundo Nombre]** | Integrante — Grupo 06 |
-| **4** | **Ibarra Llanos, Victor Hugo** | Integrante — Grupo 06 |
-
-> **Nota:** Completar los segundos apellidos y segundos nombres pendientes de los integrantes 1, 2 y 3 antes de la entrega final.
+|  N.°  | Apellidos y Nombres             |
+| :---: | :------------------------------ |
+| **1** | Arista Babilonia, Diego Enrique |
+| **2** | Collao Taboada, Zair Moises     |
+| **3** | Aiquipa Ccaccya, Cristian       |
+| **4** | Ibarra Llanos, Victor Hugo      |
 
 ---
 
@@ -44,39 +42,39 @@ Debido a la **heterogeneidad técnica del catálogo**, al requerimiento de **con
 
 La plataforma gestiona **285 documentos BSON persistentes en MongoDB** distribuidos en 5 colecciones y **7 patrones clave-valor en Redis** (10 entradas activas de prueba), cada uno con una justificación técnica específica:
 
-| Motor NoSQL | Colección / Patrón de Clave | Tipo | Registros | Descripción Técnica y Justificación del Uso |
-| :--- | :--- | :---: | :---: | :--- |
-| **MongoDB** | `clientes` | `BSON` | **35** | Datos maestros de gamers (`CLI-G001` a `CLI-G035`) con `nivel_gamer` (`CASUAL`, `ENTHUSIAST`, `PRO_VIP`), `plataforma_preferida` y distrito. |
-| **MongoDB** | `tiendas` | `BSON` | **6** | Sucursales especializadas (`TDA-001` a `TDA-006`) con `especialidad`, `ruc` único y subdocumento embebido `ubicacion`. |
-| **MongoDB** | `productos` | `BSON` | **30** | Catálogo polimórfico (6 por categoría) con `sku` único, `marca`, `stock` e índice multikey `tags`, más objeto variable `especificaciones`. |
-| **MongoDB** | `repartidores` | `BSON` | **14** | Flota certificada para transporte de hardware frágil (`REP-G01` a `REP-G14`) con `vehiculo` (`AUTO_ASEGURADO`, `FURGONETA`, `MOTO_COFRE`). |
-| **MongoDB** | `pedidos` | `BSON` | **200** | Modelo híbrido (`ORD-G2026-0001` a `0200`): referencias (`cliente_id`, `tienda_id`, `repartidor_id`) + snapshot embebido `items[]` e índices ESR. |
-| **Redis** | `session:gamer:CLI-*` | `STRING (JSON)` | **1** *(demo)* | Sesión del cliente autenticado en RAM; se elige Redis por su **TTL nativo (`3600s`)** que evita consultas repetitivas a disco. |
-| **Redis** | `token:checkout:CLI-*` | `STRING` | **1** *(demo)* | Token temporal de confirmación de compra; usa Redis por **expiración exacta (`600s`)** sin jobs de limpieza en MongoDB. |
-| **Redis** | `cart:gamer:CLI-*` | `HASH` | **1** *(demo)* | Carrito de armado PC por SKU; usa `HASH` en Redis porque `HINCRBY`/`HDEL` modifican un componente en sub-ms sin reescribir documentos. |
-| **Redis** | `pedido:tracking:ORD-*` | `HASH` | **1** *(demo)* | Estado en vivo del despacho (`EN_CAMINO` → `ENTREGADO`); usa Redis por alta frecuencia de polling y **TTL de `7200s`**. |
-| **Redis** | `stock:flash:SKU-*` | `STRING (INT)` | **1** *(demo)* | Contador atómico para Flash Sales de GPUs; usa `DECR` en Redis para **evitar sobreventa por concurrencia** sin bloqueos de disco. |
-| **Redis** | `cache:gaming:top_gpus` | `STRING (JSON)` | **1** *(demo)* | Caché Cache-Aside de las GPUs más vistas; descarga lecturas repetitivas de MongoDB con **TTL de `300s`** y respaldo RDB. |
-| **Redis** | `ranking:gaming:productos` | `ZSET` | **4** *(SKUs)* | Top de productos gaming más buscados; usa Sorted Set por ordenamiento automático por score en `O(log N)` (`ZINCRBY`, `ZREVRANGE`). |
-| **Total** | **5 colecciones + 7 patrones** | **BSON / RAM** | **285 + 10** | **285 documentos BSON en MongoDB** (supera el mínimo de 200) y **10 entradas activas en memoria en Redis**. |
+| Motor NoSQL | Colección / Patrón de Clave    |      Tipo       |   Registros    | Descripción Técnica y Justificación del Uso                                                                                                       |
+| :---------- | :----------------------------- | :-------------: | :------------: | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **MongoDB** | `clientes`                     |     `BSON`      |     **35**     | Datos maestros de gamers (`CLI-G001` a `CLI-G035`) con `nivel_gamer` (`CASUAL`, `ENTHUSIAST`, `PRO_VIP`), `plataforma_preferida` y distrito.      |
+| **MongoDB** | `tiendas`                      |     `BSON`      |     **6**      | Sucursales especializadas (`TDA-001` a `TDA-006`) con `especialidad`, `ruc` único y subdocumento embebido `ubicacion`.                            |
+| **MongoDB** | `productos`                    |     `BSON`      |     **30**     | Catálogo polimórfico (6 por categoría) con `sku` único, `marca`, `stock` e índice multikey `tags`, más objeto variable `especificaciones`.        |
+| **MongoDB** | `repartidores`                 |     `BSON`      |     **14**     | Flota certificada para transporte de hardware frágil (`REP-G01` a `REP-G14`) con `vehiculo` (`AUTO_ASEGURADO`, `FURGONETA`, `MOTO_COFRE`).        |
+| **MongoDB** | `pedidos`                      |     `BSON`      |    **200**     | Modelo híbrido (`ORD-G2026-0001` a `0200`): referencias (`cliente_id`, `tienda_id`, `repartidor_id`) + snapshot embebido `items[]` e índices ESR. |
+| **Redis**   | `session:gamer:CLI-*`          | `STRING (JSON)` | **1** _(demo)_ | Sesión del cliente autenticado en RAM; se elige Redis por su **TTL nativo (`3600s`)** que evita consultas repetitivas a disco.                    |
+| **Redis**   | `token:checkout:CLI-*`         |    `STRING`     | **1** _(demo)_ | Token temporal de confirmación de compra; usa Redis por **expiración exacta (`600s`)** sin jobs de limpieza en MongoDB.                           |
+| **Redis**   | `cart:gamer:CLI-*`             |     `HASH`      | **1** _(demo)_ | Carrito de armado PC por SKU; usa `HASH` en Redis porque `HINCRBY`/`HDEL` modifican un componente en sub-ms sin reescribir documentos.            |
+| **Redis**   | `pedido:tracking:ORD-*`        |     `HASH`      | **1** _(demo)_ | Estado en vivo del despacho (`EN_CAMINO` → `ENTREGADO`); usa Redis por alta frecuencia de polling y **TTL de `7200s`**.                           |
+| **Redis**   | `stock:flash:SKU-*`            | `STRING (INT)`  | **1** _(demo)_ | Contador atómico para Flash Sales de GPUs; usa `DECR` en Redis para **evitar sobreventa por concurrencia** sin bloqueos de disco.                 |
+| **Redis**   | `cache:gaming:top_gpus`        | `STRING (JSON)` | **1** _(demo)_ | Caché Cache-Aside de las GPUs más vistas; descarga lecturas repetitivas de MongoDB con **TTL de `300s`** y respaldo RDB.                          |
+| **Redis**   | `ranking:gaming:productos`     |     `ZSET`      | **4** _(SKUs)_ | Top de productos gaming más buscados; usa Sorted Set por ordenamiento automático por score en `O(log N)` (`ZINCRBY`, `ZREVRANGE`).                |
+| **Total**   | **5 colecciones + 7 patrones** | **BSON / RAM**  |  **285 + 10**  | **285 documentos BSON en MongoDB** (supera el mínimo de 200) y **10 entradas activas en memoria en Redis**.                                       |
 
 ### 📊 Distribución de los 200 Pedidos del Dataset
 
 Las órdenes generadas de forma determinista abarcan del `2026-08-01` al `2026-11-08` en 8 distritos de Lima Metropolitana, cubriendo todo el ciclo de vida comercial y distintos medios de pago digitales y bancarios:
 
 | Estado del Pedido | Cantidad | Porcentaje |
-| :--- | :---: | :---: |
-| `ENTREGADO` | **80** | 40.0% |
-| `PENDIENTE` | **25** | 12.5% |
-| `CONFIRMADO` | **25** | 12.5% |
-| `EN_PREPARACION` | **25** | 12.5% |
-| `EN_CAMINO` | **25** | 12.5% |
-| `CANCELADO` | **20** | 10.0% |
-| **Total** | **200** | **100%** |
+| :---------------- | :------: | :--------: |
+| `ENTREGADO`       |  **80**  |   40.0%    |
+| `PENDIENTE`       |  **25**  |   12.5%    |
+| `CONFIRMADO`      |  **25**  |   12.5%    |
+| `EN_PREPARACION`  |  **25**  |   12.5%    |
+| `EN_CAMINO`       |  **25**  |   12.5%    |
+| `CANCELADO`       |  **20**  |   10.0%    |
+| **Total**         | **200**  |  **100%**  |
 
 | Distrito de Entrega | San Isidro | Jesus Maria | Miraflores | Barranco | La Molina | Lince | Surco | San Borja | **Total** |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Pedidos** | 32 | 27 | 27 | 26 | 25 | 24 | 21 | 18 | **200** |
+| :------------------ | :--------: | :---------: | :--------: | :------: | :-------: | :---: | :---: | :-------: | :-------: |
+| **Pedidos**         |     32     |     27      |     27     |    26    |    25     |  24   |  21   |    18     |  **200**  |
 
 ---
 
@@ -84,10 +82,10 @@ Las órdenes generadas de forma determinista abarcan del `2026-08-01` al `2026-1
 
 ### Conectividad, Puertos y Credenciales
 
-| Motor NoSQL | Contenedor | Puerto(s) Host | Credenciales / Base de Datos | Herramienta GUI / CLI |
-| :--- | :--- | :---: | :--- | :--- |
-| **MongoDB 7.0** | `mongo-megashop` | `27017` | Usuario: `admin` / Clave: `zegel2026` / DB: `megashop_gaming_db` | `mongosh` / Compass: `mongodb://admin:zegel2026@localhost:27017/?authSource=admin` |
-| **Redis 7.2 Stack** | `redis-megashop` | `6379`, `8001` | Clave: `redis2026` *(sin usuario)* | `redis-cli` / Redis Insight: [http://localhost:8001](http://localhost:8001) |
+| Motor NoSQL         | Contenedor       | Puerto(s) Host | Credenciales / Base de Datos                                     | Herramienta GUI / CLI                                                              |
+| :------------------ | :--------------- | :------------: | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **MongoDB 7.0**     | `mongo-megashop` |    `27017`     | Usuario: `admin` / Clave: `zegel2026` / DB: `megashop_gaming_db` | `mongosh` / Compass: `mongodb://admin:zegel2026@localhost:27017/?authSource=admin` |
+| **Redis 7.2 Stack** | `redis-megashop` | `6379`, `8001` | Clave: `redis2026` _(sin usuario)_                               | `redis-cli` / Redis Insight: [http://localhost:8001](http://localhost:8001)        |
 
 ---
 
@@ -201,20 +199,20 @@ docker exec -it redis-megashop redis-cli -a redis2026
 
 Todas las colecciones están protegidas con validación estricta (`validationLevel: "strict"`, `validationAction: "error"`) en [`mongodb/01_init_schema.js`](mongodb/01_init_schema.js):
 
-| Colección | Docs | Validación `$jsonSchema` (Campos Clave) | Índices Definidos |
-| :--- | :---: | :--- | :--- |
-| `clientes` | **35** | `cliente_id` (`^CLI-G[0-9]{3,}$`), `nombre`, `email`, `distrito`, `nivel_gamer` (`CASUAL`/`ENTHUSIAST`/`PRO_VIP`), `plataforma_preferida` | `cliente_id` (único), `{ distrito: 1, nivel_gamer: 1 }` |
-| `tiendas` | **6** | `tienda_id` (`^TDA-[0-9]{3,}$`), `nombre`, `especialidad`, `ruc` (11 dígitos), `ubicacion` (`distrito`, `ciudad`, `direccion`, `coordenadas`) | `tienda_id` (único), `ruc` (único), `{ especialidad: 1, activo: 1 }` |
-| `productos` | **30** | `tienda_id` (`objectId`), `sku`, `nombre`, `marca`, `categoria` (5 rubros gaming), `precio >= 0`, `stock` (`int >= 0`), `especificaciones`, `tags[]` | `sku` (único), `{ categoria: 1, precio: 1 }`, `{ stock: 1 }`, `{ tags: 1 }` (multikey) |
-| `repartidores` | **14** | `repartidor_id` (`^REP-G[0-9]{2,}$`), `dni` (8 dígitos), `vehiculo` (`AUTO_ASEGURADO`/`FURGONETA`/`MOTO_COFRE`), `certificado_fragil`, `estado` | `repartidor_id` (único), `dni` (único), `{ distrito_base: 1, estado: 1, calificacion_promedio: -1 }` |
-| `pedidos` | **200** | `numero_orden`, `cliente_id`, `tienda_id`, `direccion_entrega`, `items[]` (`minItems: 1`), `total >= 0`, `estado` (6 estados), `metodo_pago` (4 medios) | `numero_orden` (único), `{ cliente_id: 1, fecha_creacion: -1 }`, `{ estado: 1, fecha_creacion: -1, total: 1 }` (**ESR**), `{ "direccion_entrega.distrito": 1, fecha_creacion: -1, total: 1 }` (**ESR**), `{ metodo_pago: 1, fecha_creacion: -1 }`, `{ repartidor_id: 1, fecha_creacion: -1 }` |
+| Colección      |  Docs   | Validación `$jsonSchema` (Campos Clave)                                                                                                                 | Índices Definidos                                                                                                                                                                                                                                                                             |
+| :------------- | :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clientes`     | **35**  | `cliente_id` (`^CLI-G[0-9]{3,}$`), `nombre`, `email`, `distrito`, `nivel_gamer` (`CASUAL`/`ENTHUSIAST`/`PRO_VIP`), `plataforma_preferida`               | `cliente_id` (único), `{ distrito: 1, nivel_gamer: 1 }`                                                                                                                                                                                                                                       |
+| `tiendas`      |  **6**  | `tienda_id` (`^TDA-[0-9]{3,}$`), `nombre`, `especialidad`, `ruc` (11 dígitos), `ubicacion` (`distrito`, `ciudad`, `direccion`, `coordenadas`)           | `tienda_id` (único), `ruc` (único), `{ especialidad: 1, activo: 1 }`                                                                                                                                                                                                                          |
+| `productos`    | **30**  | `tienda_id` (`objectId`), `sku`, `nombre`, `marca`, `categoria` (5 rubros gaming), `precio >= 0`, `stock` (`int >= 0`), `especificaciones`, `tags[]`    | `sku` (único), `{ categoria: 1, precio: 1 }`, `{ stock: 1 }`, `{ tags: 1 }` (multikey)                                                                                                                                                                                                        |
+| `repartidores` | **14**  | `repartidor_id` (`^REP-G[0-9]{2,}$`), `dni` (8 dígitos), `vehiculo` (`AUTO_ASEGURADO`/`FURGONETA`/`MOTO_COFRE`), `certificado_fragil`, `estado`         | `repartidor_id` (único), `dni` (único), `{ distrito_base: 1, estado: 1, calificacion_promedio: -1 }`                                                                                                                                                                                          |
+| `pedidos`      | **200** | `numero_orden`, `cliente_id`, `tienda_id`, `direccion_entrega`, `items[]` (`minItems: 1`), `total >= 0`, `estado` (6 estados), `metodo_pago` (4 medios) | `numero_orden` (único), `{ cliente_id: 1, fecha_creacion: -1 }`, `{ estado: 1, fecha_creacion: -1, total: 1 }` (**ESR**), `{ "direccion_entrega.distrito": 1, fecha_creacion: -1, total: 1 }` (**ESR**), `{ metodo_pago: 1, fecha_creacion: -1 }`, `{ repartidor_id: 1, fecha_creacion: -1 }` |
 
 #### Decisión de Modelado: Embebido vs. Referenciado
 
-| Estrategia | Campos / Relaciones | Justificación Técnica |
-| :--- | :--- | :--- |
-| **Documentos Embebidos** | `pedidos.items[]`, `pedidos.direccion_entrega`, `tiendas.ubicacion`, `productos.especificaciones` | Se recuperan siempre junto al documento padre en **una sola lectura**. En `pedidos.items[]` actúan como **snapshot histórico inmutable** (preservan nombre y precio del día de compra) y el número de ítems es acotado (< 16 MB). |
-| **Referencias** | `pedidos.cliente_id`, `pedidos.tienda_id`, `pedidos.repartidor_id`, `productos.tienda_id`, `items[].producto_id` | Entidades compartidas que cambian de forma independiente (stock, precios, estado del repartidor). Se cruzan con `$lookup` únicamente en reportes analíticos. |
+| Estrategia               | Campos / Relaciones                                                                                              | Justificación Técnica                                                                                                                                                                                                             |
+| :----------------------- | :--------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Documentos Embebidos** | `pedidos.items[]`, `pedidos.direccion_entrega`, `tiendas.ubicacion`, `productos.especificaciones`                | Se recuperan siempre junto al documento padre en **una sola lectura**. En `pedidos.items[]` actúan como **snapshot histórico inmutable** (preservan nombre y precio del día de compra) y el número de ítems es acotado (< 16 MB). |
+| **Referencias**          | `pedidos.cliente_id`, `pedidos.tienda_id`, `pedidos.repartidor_id`, `productos.tienda_id`, `items[].producto_id` | Entidades compartidas que cambian de forma independiente (stock, precios, estado del repartidor). Se cruzan con `$lookup` únicamente en reportes analíticos.                                                                      |
 
 #### Ejemplos de Documentos BSON por Colección
 
@@ -299,15 +297,15 @@ Todas las colecciones están protegidas con validación estricta (`validationLev
 
 #### Cuadro de Estructuras en Redis y Justificación Específica
 
-| Patrón de Clave | Estructura | TTL | Comandos | ¿Por qué en Redis y no en MongoDB? |
-| :--- | :--- | :---: | :--- | :--- |
-| `session:gamer:{id}` | `STRING` (JSON) | `3600s` | `SET ... EX`, `GET`, `TTL` | Expiración automática sin procesos de limpieza; evita lecturas de autenticación en disco en cada petición. |
-| `token:checkout:{id}` | `STRING` | `600s` | `SET ... EX`, `GET`, `TTL` | Token efímero de 10 minutos para confirmar pago; no merece persistencia histórica en MongoDB. |
-| `cart:gamer:{id}` | `HASH` | `1800s` | `HSET`, `HINCRBY`, `HDEL`, `HGETALL` | Permite sumar/quitar piezas de un armado PC (`SKU`) en sub-ms con `HINCRBY` y caduca solo si se abandona. |
-| `pedido:tracking:{orden}` | `HASH` | `7200s` | `HSET`, `HGETALL`, `EXPIRE`, `DEL` | Absorbe el polling constante de la pantalla "Sigue tu envío" en RAM sin sobrecargar la colección `pedidos`. |
-| `stock:flash:{sku}` | `STRING` (int) | `3600s` | `SET ... EX`, `DECR`, `GET` | Descuenta unidades de GPUs en oferta con atomicidad monotarea (`DECR`), previniendo sobreventa concurrente. |
-| `cache:gaming:top_gpus` | `STRING` (JSON) | `300s` | `SET ... EX`, `PERSIST`, `BGSAVE` | Patrón Cache-Aside: sirve el catálogo estrella desde RAM durante 5 minutos reduciendo carga sobre MongoDB. |
-| `ranking:gaming:productos` | `ZSET` | — | `ZADD`, `ZINCRBY`, `ZREVRANGE` | Mantiene ordenado el Top de búsquedas en `O(log N)` sin ejecutar `aggregate + $sort` repetidamente. |
+| Patrón de Clave            | Estructura      |   TTL   | Comandos                             | ¿Por qué en Redis y no en MongoDB?                                                                          |
+| :------------------------- | :-------------- | :-----: | :----------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `session:gamer:{id}`       | `STRING` (JSON) | `3600s` | `SET ... EX`, `GET`, `TTL`           | Expiración automática sin procesos de limpieza; evita lecturas de autenticación en disco en cada petición.  |
+| `token:checkout:{id}`      | `STRING`        | `600s`  | `SET ... EX`, `GET`, `TTL`           | Token efímero de 10 minutos para confirmar pago; no merece persistencia histórica en MongoDB.               |
+| `cart:gamer:{id}`          | `HASH`          | `1800s` | `HSET`, `HINCRBY`, `HDEL`, `HGETALL` | Permite sumar/quitar piezas de un armado PC (`SKU`) en sub-ms con `HINCRBY` y caduca solo si se abandona.   |
+| `pedido:tracking:{orden}`  | `HASH`          | `7200s` | `HSET`, `HGETALL`, `EXPIRE`, `DEL`   | Absorbe el polling constante de la pantalla "Sigue tu envío" en RAM sin sobrecargar la colección `pedidos`. |
+| `stock:flash:{sku}`        | `STRING` (int)  | `3600s` | `SET ... EX`, `DECR`, `GET`          | Descuenta unidades de GPUs en oferta con atomicidad monotarea (`DECR`), previniendo sobreventa concurrente. |
+| `cache:gaming:top_gpus`    | `STRING` (JSON) | `300s`  | `SET ... EX`, `PERSIST`, `BGSAVE`    | Patrón Cache-Aside: sirve el catálogo estrella desde RAM durante 5 minutos reduciendo carga sobre MongoDB.  |
+| `ranking:gaming:productos` | `ZSET`          |    —    | `ZADD`, `ZINCRBY`, `ZREVRANGE`       | Mantiene ordenado el Top de búsquedas en `O(log N)` sin ejecutar `aggregate + $sort` repetidamente.         |
 
 ---
 
@@ -315,17 +313,17 @@ Todas las colecciones están protegidas con validación estricta (`validationLev
 
 #### Cuadro Resumen de Casos de Uso Verificados
 
-| Caso de Uso | Motor | Operación / Índice | Resultado Real Verificado |
-| :--- | :---: | :--- | :--- |
-| **1. Historial del cliente** (`CLI-G007`) | **MongoDB** | `find` + `sort` (`cliente_id_1_fecha_creacion_-1`) | 8 pedidos encontrados; top 5 recientes ordenados por fecha. |
-| **2. Órdenes entregadas por fecha y pago** | **MongoDB** | `find` rango sep-2026 + `$in` (`YAPE_PLIN`, `TARJETA_CREDITO`) | 9 pedidos entregados en septiembre con esos medios de pago. |
-| **3. Alerta de stock crítico (`< 15`)** | **MongoDB** | `find` (`categoria` + `stock < 15`, índice `stock_1`) | 7 productos críticos detectados (desde `SKU-MON-004` con `stock=5`). |
-| **4. Compras de componentes caros (`$elemMatch`)** | **MongoDB** | `find` (`precio_unitario >= 1000` y `cantidad >= 2`) | 99 pedidos coinciden; top 5 liderado por `ORD-G2026-0079` (`S/ 18,293.00`). |
-| **5. Facturación por distrito** | **MongoDB** | `aggregate` (`$match` + `$group` + `$sort`) | 8 distritos ordenados; La Molina lidera con `S/ 117,529.00`. |
-| **6. Pipelines cruzados (`$unwind` + `$lookup`)** | **MongoDB** | `pedidos` × `tiendas` y `pedidos` × `repartidores` | Top 5 productos por ingresos y Top 5 repartidores certificados. |
-| **7. Updates atómicos y eliminación segura** | **MongoDB** | `findOneAndUpdate`, `$addToSet`, `$inc`, `deleteOne` | `ORD-G2026-0081 -> CONFIRMADO`; tag y stock revertido; `deletedCount=1`. |
-| **8. Auditoría ESR (`.explain("executionStats")`)** | **MongoDB** | `{ estado: "ENTREGADO", total: { $gte: 1500 } }` | `IXSCAN` (`estado_1_fecha_creacion_-1_total_1`), 10 docs, `0 ms`, sin `SORT`. |
-| **9. Flujos en memoria RAM** | **Redis** | Scripts `01` a `04` (`STRING`, `HASH`, `DECR`, `ZSET`) | TTLs activos (`3600`, `600`, `1800`, `7200`, `300`), `DECR` 8→6 y Top 3 `ZSET`. |
+| Caso de Uso                                         |    Motor    | Operación / Índice                                             | Resultado Real Verificado                                                       |
+| :-------------------------------------------------- | :---------: | :------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| **1. Historial del cliente** (`CLI-G007`)           | **MongoDB** | `find` + `sort` (`cliente_id_1_fecha_creacion_-1`)             | 8 pedidos encontrados; top 5 recientes ordenados por fecha.                     |
+| **2. Órdenes entregadas por fecha y pago**          | **MongoDB** | `find` rango sep-2026 + `$in` (`YAPE_PLIN`, `TARJETA_CREDITO`) | 9 pedidos entregados en septiembre con esos medios de pago.                     |
+| **3. Alerta de stock crítico (`< 15`)**             | **MongoDB** | `find` (`categoria` + `stock < 15`, índice `stock_1`)          | 7 productos críticos detectados (desde `SKU-MON-004` con `stock=5`).            |
+| **4. Compras de componentes caros (`$elemMatch`)**  | **MongoDB** | `find` (`precio_unitario >= 1000` y `cantidad >= 2`)           | 99 pedidos coinciden; top 5 liderado por `ORD-G2026-0079` (`S/ 18,293.00`).     |
+| **5. Facturación por distrito**                     | **MongoDB** | `aggregate` (`$match` + `$group` + `$sort`)                    | 8 distritos ordenados; La Molina lidera con `S/ 117,529.00`.                    |
+| **6. Pipelines cruzados (`$unwind` + `$lookup`)**   | **MongoDB** | `pedidos` × `tiendas` y `pedidos` × `repartidores`             | Top 5 productos por ingresos y Top 5 repartidores certificados.                 |
+| **7. Updates atómicos y eliminación segura**        | **MongoDB** | `findOneAndUpdate`, `$addToSet`, `$inc`, `deleteOne`           | `ORD-G2026-0081 -> CONFIRMADO`; tag y stock revertido; `deletedCount=1`.        |
+| **8. Auditoría ESR (`.explain("executionStats")`)** | **MongoDB** | `{ estado: "ENTREGADO", total: { $gte: 1500 } }`               | `IXSCAN` (`estado_1_fecha_creacion_-1_total_1`), 10 docs, `0 ms`, sin `SORT`.   |
+| **9. Flujos en memoria RAM**                        |  **Redis**  | Scripts `01` a `04` (`STRING`, `HASH`, `DECR`, `ZSET`)         | TTLs activos (`3600`, `600`, `1800`, `7200`, `300`), `DECR` 8→6 y Top 3 `ZSET`. |
 
 #### 1) Evidencia 01 — Inicialización de Esquemas y Carga de 285 Documentos en MongoDB
 
@@ -335,49 +333,79 @@ Todas las colecciones están protegidas con validación estricta (`validationLev
 
 ```javascript
 // Caso 1: Historial del cliente CLI-G007
-db.pedidos.find(
-  { cliente_id: "CLI-G007" },
-  { _id: 0, numero_orden: 1, estado: 1, metodo_pago: 1, total: 1, fecha_creacion: 1 }
-).sort({ fecha_creacion: -1 }).limit(5);
+db.pedidos
+  .find(
+    { cliente_id: "CLI-G007" },
+    {
+      _id: 0,
+      numero_orden: 1,
+      estado: 1,
+      metodo_pago: 1,
+      total: 1,
+      fecha_creacion: 1,
+    },
+  )
+  .sort({ fecha_creacion: -1 })
+  .limit(5);
 
 // Caso 2: Pedidos ENTREGADOS en sep-2026 pagados con YAPE_PLIN o TARJETA_CREDITO
-db.pedidos.find({
-  estado: "ENTREGADO",
-  metodo_pago: { $in: ["YAPE_PLIN", "TARJETA_CREDITO"] },
-  fecha_creacion: { $gte: new Date("2026-09-01T00:00:00Z"), $lt: new Date("2026-10-01T00:00:00Z") }
-}).sort({ fecha_creacion: 1 }).limit(5);
+db.pedidos
+  .find({
+    estado: "ENTREGADO",
+    metodo_pago: { $in: ["YAPE_PLIN", "TARJETA_CREDITO"] },
+    fecha_creacion: {
+      $gte: new Date("2026-09-01T00:00:00Z"),
+      $lt: new Date("2026-10-01T00:00:00Z"),
+    },
+  })
+  .sort({ fecha_creacion: 1 })
+  .limit(5);
 
 // Caso 3: Alerta de inventario crítico (< 15 unidades en GPU_HARDWARE y MONITORES)
-db.productos.find(
-  { categoria: { $in: ["GPU_HARDWARE", "MONITORES"] }, stock: { $lt: 15 } },
-  { _id: 0, sku: 1, nombre: 1, categoria: 1, stock: 1, precio: 1 }
-).sort({ stock: 1 });
+db.productos
+  .find(
+    { categoria: { $in: ["GPU_HARDWARE", "MONITORES"] }, stock: { $lt: 15 } },
+    { _id: 0, sku: 1, nombre: 1, categoria: 1, stock: 1, precio: 1 },
+  )
+  .sort({ stock: 1 });
 
 // Caso 4: Filtro compuesto en array con $elemMatch
-db.pedidos.find(
-  { items: { $elemMatch: { precio_unitario: { $gte: 1000 }, cantidad: { $gte: 2 } } } }
-).sort({ total: -1 }).limit(5);
+db.pedidos
+  .find({
+    items: {
+      $elemMatch: { precio_unitario: { $gte: 1000 }, cantidad: { $gte: 2 } },
+    },
+  })
+  .sort({ total: -1 })
+  .limit(5);
 
 // Caso 5: Facturación total y ticket promedio por distrito (excluye CANCELADO)
 db.pedidos.aggregate([
   { $match: { estado: { $ne: "CANCELADO" } } },
-  { $group: { _id: "$direccion_entrega.distrito", pedidos: { $sum: 1 }, facturado: { $sum: "$total" }, ticket_promedio: { $avg: "$total" } } },
-  { $sort: { facturado: -1 } }
+  {
+    $group: {
+      _id: "$direccion_entrega.distrito",
+      pedidos: { $sum: 1 },
+      facturado: { $sum: "$total" },
+      ticket_promedio: { $avg: "$total" },
+    },
+  },
+  { $sort: { facturado: -1 } },
 ]);
 ```
 
 **Tabla de resultado real del Caso 5 (Facturación por distrito):**
 
-| Distrito | Pedidos | Facturado | Ticket Promedio |
-| :--- | :---: | :---: | :---: |
-| La Molina | 23 | S/ 117,529.00 | S/ 5,109.96 |
-| Miraflores | 24 | S/ 116,304.00 | S/ 4,846.00 |
-| San Isidro | 29 | S/ 111,257.00 | S/ 3,836.45 |
-| Barranco | 23 | S/ 103,634.00 | S/ 4,505.83 |
-| Jesus Maria | 22 | S/ 92,324.00 | S/ 4,196.55 |
-| Lince | 22 | S/ 81,084.00 | S/ 3,685.64 |
-| Surco | 20 | S/ 73,163.00 | S/ 3,658.15 |
-| San Borja | 17 | S/ 69,666.00 | S/ 4,098.00 |
+| Distrito    | Pedidos |   Facturado   | Ticket Promedio |
+| :---------- | :-----: | :-----------: | :-------------: |
+| La Molina   |   23    | S/ 117,529.00 |   S/ 5,109.96   |
+| Miraflores  |   24    | S/ 116,304.00 |   S/ 4,846.00   |
+| San Isidro  |   29    | S/ 111,257.00 |   S/ 3,836.45   |
+| Barranco    |   23    | S/ 103,634.00 |   S/ 4,505.83   |
+| Jesus Maria |   22    | S/ 92,324.00  |   S/ 4,196.55   |
+| Lince       |   22    | S/ 81,084.00  |   S/ 3,685.64   |
+| Surco       |   20    | S/ 73,163.00  |   S/ 3,658.15   |
+| San Borja   |   17    | S/ 69,666.00  |   S/ 4,098.00   |
 
 ![Evidencia 02 Consultas de Negocio MongoDB](docs/evidencias/02_mongodb_consultas_negocio.png)
 
@@ -387,18 +415,37 @@ db.pedidos.aggregate([
 // Caso 6b: Top 5 repartidores certificados por entregas completadas ($lookup con repartidores)
 db.pedidos.aggregate([
   { $match: { estado: "ENTREGADO", repartidor_id: { $exists: true } } },
-  { $lookup: { from: "repartidores", localField: "repartidor_id", foreignField: "repartidor_id", as: "rep_info" } },
+  {
+    $lookup: {
+      from: "repartidores",
+      localField: "repartidor_id",
+      foreignField: "repartidor_id",
+      as: "rep_info",
+    },
+  },
   { $unwind: "$rep_info" },
-  { $group: { _id: "$repartidor_id", nombre: { $first: "$rep_info.nombre" }, vehiculo: { $first: "$rep_info.vehiculo" }, entregas: { $sum: 1 }, monto_entregado: { $sum: "$total" } } },
+  {
+    $group: {
+      _id: "$repartidor_id",
+      nombre: { $first: "$rep_info.nombre" },
+      vehiculo: { $first: "$rep_info.vehiculo" },
+      entregas: { $sum: 1 },
+      monto_entregado: { $sum: "$total" },
+    },
+  },
   { $sort: { entregas: -1, monto_entregado: -1 } },
-  { $limit: 5 }
+  { $limit: 5 },
 ]);
 
 // Caso 8: Auditoría ESR con .explain("executionStats")
-db.pedidos.find(
-  { estado: "ENTREGADO", total: { $gte: 1500 } },
-  { _id: 0, numero_orden: 1, estado: 1, total: 1, fecha_creacion: 1 }
-).sort({ fecha_creacion: -1 }).limit(10).explain("executionStats");
+db.pedidos
+  .find(
+    { estado: "ENTREGADO", total: { $gte: 1500 } },
+    { _id: 0, numero_orden: 1, estado: 1, total: 1, fecha_creacion: 1 },
+  )
+  .sort({ fecha_creacion: -1 })
+  .limit(10)
+  .explain("executionStats");
 ```
 
 ![Evidencia 03 Pipelines lookup y Explain ESR](docs/evidencias/03_mongodb_lookup_y_explain_esr.png)
@@ -413,21 +460,21 @@ db.pedidos.find(
 
 #### Justificación de MongoDB (Capa Documental Persistente)
 
-| Criterio | Aplicación en MegaShop Gaming | Beneficio Técnico |
-| :--- | :--- | :--- |
-| **Esquema Polimórfico** | Objeto `especificaciones` variable en `productos` | Un GPU (`vram_gb`, `consumo_w`), un monitor (`tasa_refresco_hz`, `panel`) y una silla (`peso_max_kg`) conviven sin columnas nulas ni tablas EAV. |
-| **Snapshot Inmutable** | Array `items[]` embebido dentro de `pedidos` | El comprobante guarda el precio y SKU exactos al momento de compra en **1 lectura sin `JOIN`**, incluso si el hardware cambia de precio al día siguiente. |
-| **Regla ESR en Índices** | `{ estado: 1, fecha_creacion: -1, total: 1 }` | El motor resuelve filtros + ordenamiento descendente en B-Tree sin usar `SORT` en memoria RAM (`0 ms` verificados en `.explain()`). |
-| **Analítica Integrada** | `$unwind` + `$lookup` + `$group` | Calcula ingresos por tienda, stock crítico y entregas por repartidor certificado sin mover datos a otro motor ETL. |
+| Criterio                 | Aplicación en MegaShop Gaming                     | Beneficio Técnico                                                                                                                                         |
+| :----------------------- | :------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Esquema Polimórfico**  | Objeto `especificaciones` variable en `productos` | Un GPU (`vram_gb`, `consumo_w`), un monitor (`tasa_refresco_hz`, `panel`) y una silla (`peso_max_kg`) conviven sin columnas nulas ni tablas EAV.          |
+| **Snapshot Inmutable**   | Array `items[]` embebido dentro de `pedidos`      | El comprobante guarda el precio y SKU exactos al momento de compra en **1 lectura sin `JOIN`**, incluso si el hardware cambia de precio al día siguiente. |
+| **Regla ESR en Índices** | `{ estado: 1, fecha_creacion: -1, total: 1 }`     | El motor resuelve filtros + ordenamiento descendente en B-Tree sin usar `SORT` en memoria RAM (`0 ms` verificados en `.explain()`).                       |
+| **Analítica Integrada**  | `$unwind` + `$lookup` + `$group`                  | Calcula ingresos por tienda, stock crítico y entregas por repartidor certificado sin mover datos a otro motor ETL.                                        |
 
 #### Justificación de Redis (Capa Clave-Valor en Memoria RAM)
 
-| Criterio | Aplicación en MegaShop Gaming | Beneficio Técnico |
-| :--- | :--- | :--- |
-| **Control de Concurrencia** | `DECR stock:flash:SKU-GPU-001` | En lanzamientos de GPUs con pocas unidades (`stock = 8`), la atomicidad monotarea de Redis impide sobreventa sin bloqueos pesados. |
-| **Mutación Parcial** | `HSET` / `HINCRBY` / `HDEL` en `cart:gamer:*` | Al armar una PC pieza por pieza, cada cambio actualiza solo el SKU modificado en microsegundos. |
-| **Expiración Automática** | `EX 3600` (sesión), `EX 600` (token), `EX 1800` (carrito), `EX 300` (caché) | Depura datos efímeros automáticamente en RAM sin programar tareas de mantenimiento en disco. |
-| **Rankings en Tiempo Real** | `ZADD` / `ZINCRBY` / `ZREVRANGE` en `ranking:gaming:productos` | Calcula los productos más buscados en `O(log N)` evitando consultas `aggregate` constantes sobre MongoDB. |
+| Criterio                    | Aplicación en MegaShop Gaming                                               | Beneficio Técnico                                                                                                                  |
+| :-------------------------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **Control de Concurrencia** | `DECR stock:flash:SKU-GPU-001`                                              | En lanzamientos de GPUs con pocas unidades (`stock = 8`), la atomicidad monotarea de Redis impide sobreventa sin bloqueos pesados. |
+| **Mutación Parcial**        | `HSET` / `HINCRBY` / `HDEL` en `cart:gamer:*`                               | Al armar una PC pieza por pieza, cada cambio actualiza solo el SKU modificado en microsegundos.                                    |
+| **Expiración Automática**   | `EX 3600` (sesión), `EX 600` (token), `EX 1800` (carrito), `EX 300` (caché) | Depura datos efímeros automáticamente en RAM sin programar tareas de mantenimiento en disco.                                       |
+| **Rankings en Tiempo Real** | `ZADD` / `ZINCRBY` / `ZREVRANGE` en `ranking:gaming:productos`              | Calcula los productos más buscados en `O(log N)` evitando consultas `aggregate` constantes sobre MongoDB.                          |
 
 ---
 
@@ -502,27 +549,28 @@ erDiagram
 
 #### Cuadro Comparativo Técnico
 
-| Criterio Técnico | Propuesta NoSQL (MongoDB + Redis) | Alternativa Relacional (PostgreSQL / MySQL) |
-| :--- | :--- | :--- |
-| **Esquema de catálogo** | Polimórfico en `especificaciones`, validado con `$jsonSchema` | Rígido por DDL; atributos variables obligan a columnas nulas, EAV o JSONB |
-| **Lectura de pedido completo** | **1 lectura** al documento `pedidos` con `items[]` embebido | `JOIN` de 3–4 tablas (`pedidos`, `pedido_items`, `productos`, `tiendas`) |
-| **Integridad referencial** | Aplicativa + validación `$jsonSchema` | `FOREIGN KEY` nativa con restricción estricta en motor |
-| **Transacciones multi-tabla** | Soportadas (multi-documento), con mayor costo operativo | ACID nativo maduro y óptimo en una sola instancia |
-| **Flash Sales y carritos (RAM)** | **Redis atómico (`DECR`, `HASH`, `TTL`)** en sub-milisegundo | Bloqueos de fila (`SELECT ... FOR UPDATE`), contención en disco y jobs de limpieza |
-| **Rankings en vivo** | **Redis `ZSET`** ordenado en `O(log N)` | `GROUP BY` + `ORDER BY` repetitivo sobre disco/caché |
-| **Consistencia** | Eventual entre MongoDB y caché Redis (controlada por TTL) | Fuerte e inmediata dentro de un único motor SQL |
-| **Escalabilidad horizontal** | *Sharding* nativo en MongoDB y particionamiento en Redis | Escalamiento vertical simple; *sharding* horizontal complejo |
+| Criterio Técnico                 | Propuesta NoSQL (MongoDB + Redis)                             | Alternativa Relacional (PostgreSQL / MySQL)                                        |
+| :------------------------------- | :------------------------------------------------------------ | :--------------------------------------------------------------------------------- |
+| **Esquema de catálogo**          | Polimórfico en `especificaciones`, validado con `$jsonSchema` | Rígido por DDL; atributos variables obligan a columnas nulas, EAV o JSONB          |
+| **Lectura de pedido completo**   | **1 lectura** al documento `pedidos` con `items[]` embebido   | `JOIN` de 3–4 tablas (`pedidos`, `pedido_items`, `productos`, `tiendas`)           |
+| **Integridad referencial**       | Aplicativa + validación `$jsonSchema`                         | `FOREIGN KEY` nativa con restricción estricta en motor                             |
+| **Transacciones multi-tabla**    | Soportadas (multi-documento), con mayor costo operativo       | ACID nativo maduro y óptimo en una sola instancia                                  |
+| **Flash Sales y carritos (RAM)** | **Redis atómico (`DECR`, `HASH`, `TTL`)** en sub-milisegundo  | Bloqueos de fila (`SELECT ... FOR UPDATE`), contención en disco y jobs de limpieza |
+| **Rankings en vivo**             | **Redis `ZSET`** ordenado en `O(log N)`                       | `GROUP BY` + `ORDER BY` repetitivo sobre disco/caché                               |
+| **Consistencia**                 | Eventual entre MongoDB y caché Redis (controlada por TTL)     | Fuerte e inmediata dentro de un único motor SQL                                    |
+| **Escalabilidad horizontal**     | _Sharding_ nativo en MongoDB y particionamiento en Redis      | Escalamiento vertical simple; _sharding_ horizontal complejo                       |
 
 #### Cuadro de Ventajas, Limitaciones y Mitigaciones
 
-| Aspecto | Ventaja de la Propuesta (MongoDB + Redis) | Limitación y Estrategia de Mitigación |
-| :--- | :--- | :--- |
-| **Agilidad de catálogo** | Permite lanzar nuevas líneas de hardware (ej. VR, sim-racing) sin migraciones `ALTER TABLE`. | **Sin `FOREIGN KEY` nativa:** se validan identificadores y tipos con `$jsonSchema` y lógica aplicativa antes de insertar. |
-| **Velocidad transaccional** | Elimina `JOIN`s al consultar pedidos y protege a MongoDB en picos de tráfico con Redis. | **Consistencia eventual en caché:** un cambio de precio en MongoDB tarda en reflejarse; se mitiga con **TTL corto (`300s`)** e invalidación al editar. |
-| **Inmutabilidad histórica** | El snapshot `items[]` en `pedidos` garantiza auditoría exacta de lo pagado por el gamer. | **Duplicación controlada:** se debe limitar el snapshot a nombre/precio pagado y mantener `stock` centralizado en `productos` y Redis. |
-| **Arquitectura distribuida** | Permite escalar RAM (Redis) y almacenamiento documental (MongoDB) por separado. | **Complejidad operativa de 2 motores:** mitigada estandarizando el entorno completo con `docker-compose.yml` y scripts idempotentes. |
+| Aspecto                      | Ventaja de la Propuesta (MongoDB + Redis)                                                    | Limitación y Estrategia de Mitigación                                                                                                                  |
+| :--------------------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agilidad de catálogo**     | Permite lanzar nuevas líneas de hardware (ej. VR, sim-racing) sin migraciones `ALTER TABLE`. | **Sin `FOREIGN KEY` nativa:** se validan identificadores y tipos con `$jsonSchema` y lógica aplicativa antes de insertar.                              |
+| **Velocidad transaccional**  | Elimina `JOIN`s al consultar pedidos y protege a MongoDB en picos de tráfico con Redis.      | **Consistencia eventual en caché:** un cambio de precio en MongoDB tarda en reflejarse; se mitiga con **TTL corto (`300s`)** e invalidación al editar. |
+| **Inmutabilidad histórica**  | El snapshot `items[]` en `pedidos` garantiza auditoría exacta de lo pagado por el gamer.     | **Duplicación controlada:** se debe limitar el snapshot a nombre/precio pagado y mantener `stock` centralizado en `productos` y Redis.                 |
+| **Arquitectura distribuida** | Permite escalar RAM (Redis) y almacenamiento documental (MongoDB) por separado.              | **Complejidad operativa de 2 motores:** mitigada estandarizando el entorno completo con `docker-compose.yml` y scripts idempotentes.                   |
 
 #### Conclusión
+
 Para **MegaShop Gaming**, la arquitectura **políglota (MongoDB + Redis)** es superior a una base relacional tradicional porque resuelve de forma nativa un **catálogo técnico heterogéneo**, acelera la lectura de **pedidos completos sin `JOIN`s** y protege el inventario y carritos durante **picos de concurrencia** en RAM. Un RDBMS sería preferible únicamente si el negocio priorizara contabilidad financiera multi-tabla estricta por encima de la flexibilidad de catálogo y la concurrencia en tiempo real.
 
 ---
