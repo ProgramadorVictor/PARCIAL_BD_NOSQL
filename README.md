@@ -12,6 +12,7 @@
 | **Stack Tecnológico**   | MongoDB 7.0 (Documental) + Redis 7.2 Stack (Clave-Valor en Memoria RAM) + Docker Compose                       |
 | **Base de Datos**       | `megashop_gaming_db`                                                                                           |
 | **Repositorio GitHub**  | [https://github.com/ProgramadorVictor/PARCIAL_BD_NOSQL](https://github.com/ProgramadorVictor/PARCIAL_BD_NOSQL) |
+| **Video del Proyecto**  | [https://youtu.be/sYzWsl8UtCY](https://youtu.be/sYzWsl8UtCY)                                                   |
 
 ## 👥 Integrantes — Grupo 06
 
@@ -21,6 +22,14 @@
 | **2** | Collao Taboada, Zair Moises     |
 | **3** | Aiquipa Ccaccya, Cristian       |
 | **4** | Ibarra Llanos, Victor Hugo      |
+
+---
+
+## 🎥 Video del Proyecto
+
+Presentación y demostración en vivo de **MegaShop Gaming (Grupo 06)** con MongoDB 7.0, Redis 7.2 y Docker:
+
+* **Ver video en YouTube:** [https://youtu.be/sYzWsl8UtCY](https://youtu.be/sYzWsl8UtCY)
 
 ---
 
